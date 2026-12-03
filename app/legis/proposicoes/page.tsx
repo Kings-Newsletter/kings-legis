@@ -16,8 +16,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const f = lerFiltros(await searchParams);
   return {
-    title: "Proposições",
-    description: "Proposições em tramitação na Câmara, no Senado e no Congresso, com o estágio e o link oficial de cada uma.",
+    title: "Decisões em tramitação",
+    description: "Acompanhe o que está sendo decidido, quem participa, em que etapa está cada proposta e consulte os documentos oficiais.",
     alternates: { canonical: absoluteUrl("/legis/proposicoes") },
     // Combinações de filtro não precisam ser indexadas; a ficha de cada proposição é.
     robots: temFiltro(f) || f.pagina > 1 || f.casa !== "camara" ? { index: false, follow: true } : undefined,
@@ -35,7 +35,7 @@ export default async function Proposicoes({ searchParams }: Props) {
   return (
     <div className="container pagina">
       <span className="eyebrow">King&apos;s Legis</span>
-      <h1>Proposições</h1>
+      <h1>O que está sendo decidido</h1>
       <p className="lead">
         Direto dos dados abertos da Câmara e do Senado: cada proposição mostra o estágio em que
         está, a situação como a Casa escreve e o link para a página oficial.
