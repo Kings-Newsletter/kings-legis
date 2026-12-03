@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import { Escolha, type Opcao } from "@/components/filtros/escolha";
-import { CriteriosNota } from "@/components/ranking/criterios-nota";
-import type { ComposicaoAno } from "@/lib/ranking-perfil";
 import { Variacao } from "@/components/ranking/perfil-ranking";
 
 interface OpcaoRanking {
@@ -27,7 +25,6 @@ interface PessoaRanking {
   pontuacao?: number;
   posicao?: number;
   variacao?: number;
-  criterios?: ComposicaoAno;
 }
 
 type Recorte = "geral" | "casa" | "partido" | "estado" | "casa_estado";
@@ -145,7 +142,6 @@ export function RankingPoliticos() {
   const [cargo, setCargo] = useState("todos");
   const [uf, setUf] = useState("todos");
   const [partido, setPartido] = useState("todos");
-  const [abertos, setAbertos] = useState<Set<number>>(() => new Set());
   // O ano corrente é o único período em que a entidade publica a variação de posições.
   const [ano, setAno] = useState("2026");
   const [busca, setBusca] = useState("");
@@ -322,9 +318,8 @@ export function RankingPoliticos() {
             {dados.items.map((pessoa, indice) => {
               const posicao = pessoa.posicao ?? (dados.pagina - 1) * 24 + indice + 1;
               const pontuacao = pessoa.pontuavel ? pessoa.pontuacao : undefined;
-              const aberto = abertos.has(pessoa.id);
               return (
-                <li key={pessoa.id} className="ranking-item" data-aberto={aberto || undefined}>
+                <li key={pessoa.id} className="ranking-item">
                   <Link className="ranking-pessoa" href={`/legis/ranking/${pessoa.slug}`}>
                     <span className="ranking-posicao">
                       <strong aria-label={`Posição ${posicao}`}>{posicao}º</strong>
@@ -353,30 +348,6 @@ export function RankingPoliticos() {
                       )}
                     </span>
                   </Link>
-                  {pessoa.criterios && (
-                    <button
-                      type="button"
-                      className="ranking-mais"
-                      aria-expanded={aberto}
-                      aria-controls={`criterios-${pessoa.id}`}
-                      aria-label={`${aberto ? "Ocultar" : "Mostrar"} critérios da nota de ${pessoa.nome}`}
-                      onClick={() =>
-                        setAbertos((atual) => {
-                          const novo = new Set(atual);
-                          if (novo.has(pessoa.id)) novo.delete(pessoa.id);
-                          else novo.add(pessoa.id);
-                          return novo;
-                        })
-                      }
-                    >
-                      <span aria-hidden="true">{aberto ? "−" : "+"}</span>
-                    </button>
-                  )}
-                  {pessoa.criterios && aberto && (
-                    <div id={`criterios-${pessoa.id}`} className="ranking-criterios">
-                      <CriteriosNota composicao={pessoa.criterios} titulo={`Critérios da nota de ${pessoa.criterios.ano}`} />
-                    </div>
-                  )}
                 </li>
               );
             })}
