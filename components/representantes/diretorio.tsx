@@ -260,7 +260,15 @@ function resultado<T>(promessa: Promise<T>) {
   );
 }
 
-export function DiretorioRepresentantes() {
+export type CargoFiltro = (typeof CARGOS)[number]["valor"];
+
+interface PropsDiretorio {
+  /** Cargo filtrado, quando controlado de fora (pela teia de "Quem decide"). */
+  cargo?: CargoFiltro;
+  aoMudarCargo?: (cargo: CargoFiltro) => void;
+}
+
+export function DiretorioRepresentantes({ cargo: cargoExterno, aoMudarCargo }: PropsDiretorio = {}) {
   const [parlamentares, setParlamentares] = useState<Parlamentar[] | null>(null);
   const [eleitos2022, setEleitos2022] = useState<EleitosResponse | null>(null);
   const [eleitos2026, setEleitos2026] = useState<EleitosResponse | null>(null);
@@ -272,7 +280,12 @@ export function DiretorioRepresentantes() {
   const [tentativa, setTentativa] = useState(0);
   const [busca, setBusca] = useState("");
   const [uf, setUf] = useState("");
-  const [cargo, setCargo] = useState<(typeof CARGOS)[number]["valor"]>("todos");
+  const [cargoInterno, setCargoInterno] = useState<CargoFiltro>("todos");
+  const cargo = cargoExterno ?? cargoInterno;
+  const setCargo = (valor: CargoFiltro) => {
+    setCargoInterno(valor);
+    aoMudarCargo?.(valor);
+  };
   const [municipios, setMunicipios] = useState<MunicipioIbge[]>([]);
   const [municipio, setMunicipio] = useState("");
   const [carregandoMunicipios, setCarregandoMunicipios] = useState(false);
@@ -317,7 +330,7 @@ export function DiretorioRepresentantes() {
     };
   }, [tentativa]);
 
-  // Sem município escolhido, prefeituras e câmaras vêm da UF inteira ou do país todo, como no Politicômetro.
+  // Sem município escolhido, prefeituras e câmaras vêm da UF inteira ou do país todo.
   const semMunicipios = uf === "DF";
   const gruposMunicipais: GrupoMunicipal[] =
     municipio || semMunicipios

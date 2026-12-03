@@ -7016,3 +7016,345 @@ a.ranking-pessoa:hover .ranking-nome {
     flex-basis: auto;
   }
 }
+
+/* Quem decide: teia do poder */
+
+.quem-decide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin: 28px 0 36px;
+}
+
+.quem-decide-teia {
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 6px);
+  background:
+    radial-gradient(70% 70% at 50% 48%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    var(--surface);
+  padding: 12px 12px 16px;
+}
+
+.teia {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.teia-fundo line,
+.teia-fundo polygon {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 16%, transparent);
+  stroke-width: 1;
+}
+
+.teia-fundo .teia-divisa {
+  stroke: var(--ink-line);
+  stroke-dasharray: 2 6;
+  stroke-width: 1.5;
+}
+
+.teia-anel-rotulo {
+  fill: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 5px;
+}
+
+.teia-ligacao {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  opacity: 0.5;
+  transition: opacity 0.2s, stroke-width 0.2s;
+}
+
+.teia-ligacao.voto {
+  stroke: var(--text-muted);
+  stroke-dasharray: 3 5;
+  opacity: 0.35;
+}
+
+.teia-ligacao.grupo {
+  stroke-dasharray: 1 6;
+  opacity: 0.3;
+}
+
+.teia-ligacao.ativa {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+
+.teia-ligacao.voto.ativa {
+  stroke: var(--text);
+  opacity: 0.8;
+}
+
+.teia-ligacao.apagada {
+  opacity: 0.08;
+}
+
+.teia-no {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.2s;
+}
+
+.teia-no.apagado {
+  opacity: 0.35;
+}
+
+.teia-no-alvo {
+  fill: transparent;
+}
+
+.teia-no-circulo {
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: fill 0.2s, stroke-width 0.2s;
+}
+
+.teia-no-miolo {
+  fill: currentColor;
+}
+
+.teia-no-sigla {
+  fill: currentColor;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.teia-no-rotulo {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 5px;
+  pointer-events: none;
+}
+
+.tipo-poder .teia-no-rotulo {
+  fill: currentColor;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tipo-poder .teia-no-circulo {
+  stroke-dasharray: 4 4;
+}
+
+.tipo-centro .teia-no-circulo {
+  fill: var(--surface-muted);
+  stroke: var(--text);
+}
+
+.tipo-centro .teia-no-sigla {
+  fill: var(--text);
+}
+
+.teia-no:hover .teia-no-circulo,
+.teia-no:focus-visible .teia-no-circulo {
+  stroke-width: 3.5;
+}
+
+.teia-no:focus-visible .teia-no-alvo {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.teia-no.ativo .teia-no-circulo {
+  fill: currentColor;
+  stroke-width: 3;
+}
+
+.teia-no.ativo .teia-no-miolo,
+.teia-no.ativo .teia-no-sigla {
+  fill: var(--bg);
+}
+
+.teia-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  list-style: none;
+  margin: 6px 8px 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.teia-legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.teia-legenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.teia-legenda li span,
+.teia-legenda-anel {
+  color: var(--text-muted);
+}
+
+.quem-decide-painel {
+  position: sticky;
+  top: 96px;
+  scroll-margin-top: 96px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 6px);
+  background: var(--surface);
+  padding: 22px 22px 24px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+
+.painel-no {
+  display: grid;
+  gap: 16px;
+}
+
+.painel-no h3 {
+  font-size: 1.5rem;
+}
+
+.painel-no h4 {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--poder);
+}
+
+.painel-no ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.painel-etiquetas {
+  display: flex;
+  gap: 8px;
+}
+
+.painel-etiqueta {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.painel-etiqueta.poder {
+  border-color: color-mix(in srgb, var(--poder) 55%, transparent);
+  color: var(--poder);
+}
+
+.painel-fatos {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.painel-fatos dt {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.painel-fatos dd {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.painel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.painel-chips button,
+.painel-ligacoes button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.painel-chips button {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text);
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+
+.painel-chips button:hover {
+  border-color: var(--poder);
+}
+
+.painel-no ul.painel-ligacoes {
+  list-style: none;
+  padding: 0;
+  gap: 6px;
+}
+
+.painel-ligacoes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+}
+
+.painel-ligacoes button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--accent);
+}
+
+.painel-base {
+  margin-top: -4px;
+}
+
+.painel-cta {
+  justify-self: start;
+}
+
+.quem-decide-lista {
+  scroll-margin-top: 96px;
+}
+
+@media (max-width: 900px) {
+  .quem-decide {
+    grid-template-columns: 1fr;
+  }
+
+  .quem-decide-painel {
+    position: static;
+    scroll-margin-top: 160px;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .quem-decide-teia {
+    padding: 4px 0 12px;
+  }
+}
