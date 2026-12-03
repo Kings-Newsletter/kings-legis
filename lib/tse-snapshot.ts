@@ -1,11 +1,12 @@
 import "server-only";
 
-import { parse } from "csv-parse/sync";
-import { unzipSync } from "fflate";
+import { parse } from "csv-parse";
+import { Readable } from "node:stream";
 import { unstable_cache } from "next/cache";
 
 import type { Cargo, Parlamentar } from "./parlamentares";
 import { ELEICAO_2022, ELEICAO_2026, nomeProprio, UFS } from "./tse";
+import { extrairArquivoZip, lerCorpoResposta } from "./tse-zip";
 
 const CACHE_SECONDS = 60 * 60 * 24;
 const ARQUIVOS_CANDIDATOS = {
@@ -50,11 +51,7 @@ async function carregarEleitos(ano: 2022 | 2026): Promise<Parlamentar[]> {
   });
   if (!resposta.ok) throw new Error(`TSE respondeu ${resposta.status} ao baixar candidatos de ${ano}.`);
 
-  const arquivos = unzipSync(new Uint8Array(await resposta.arrayBuffer()));
-  const csv = arquivos[csvNacional];
-  if (!csv) throw new Error(`O arquivo ${csvNacional} não existe no pacote de candidatos do TSE.`);
-
-  const registros = parse<CandidatoCsv>(csv, {
+  const parser = parse<CandidatoCsv>({
     bom: true,
     columns: true,
     delimiter: ";",
@@ -62,9 +59,17 @@ async function carregarEleitos(ano: 2022 | 2026): Promise<Parlamentar[]> {
     skip_empty_lines: true,
     trim: true,
   });
+  const origem = Readable.from(
+    extrairArquivoZip(lerCorpoResposta(resposta), csvNacional),
+    { objectMode: false },
+  );
+  origem.on("error", (erro) => parser.destroy(erro));
+  origem.pipe(parser);
+
   const pessoas = new Map<string, Parlamentar>();
 
-  for (const registro of registros) {
+  try {
+    for await (const registro of parser) {
     const cargo = CARGOS[registro.DS_CARGO ?? ""];
     if (
       registro.ANO_ELEICAO !== String(ano) ||
