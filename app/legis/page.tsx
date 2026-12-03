@@ -14,9 +14,9 @@ import { absoluteUrl } from "@/lib/site";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Cada decisão do Congresso, da proposta à lei",
+  title: "Entenda quem decide e o que muda na sua vida",
   description:
-    "Proposições, votações e composição do Congresso, com a fonte oficial em cada item.",
+    "Entenda quem decide, como as decisões públicas acontecem e o que pode mudar no seu cotidiano. Contexto, tramitação e fontes oficiais.",
   alternates: { canonical: absoluteUrl("/legis") },
 };
 
