@@ -7030,10 +7030,8 @@ a.ranking-pessoa:hover .ranking-nome {
 .quem-decide-teia {
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) + 6px);
-  background:
-    radial-gradient(70% 70% at 50% 48%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
-    var(--surface);
-  padding: 12px 12px 16px;
+  background: radial-gradient(60% 60% at 50% 46%, #14191b, var(--surface) 75%);
+  padding: 8px 8px 18px;
 }
 
 .teia {
@@ -7041,83 +7039,158 @@ a.ranking-pessoa:hover .ranking-nome {
   width: 100%;
   height: auto;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.teia-fundo line,
-.teia-fundo polygon {
+/* Fundo: fios radiais e anéis que cedem, como numa teia */
+.teia-fundo path {
   fill: none;
-  stroke: color-mix(in srgb, var(--text) 16%, transparent);
-  stroke-width: 1;
-}
-
-.teia-fundo .teia-divisa {
-  stroke: var(--ink-line);
-  stroke-dasharray: 2 6;
-  stroke-width: 1.5;
+  stroke: color-mix(in srgb, var(--text) 13%, transparent);
+  stroke-width: 0.9;
 }
 
 .teia-anel-rotulo {
   fill: var(--text-muted);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
   paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 5px;
+  stroke: #12171a;
+  stroke-width: 6px;
 }
 
+.teia-setor {
+  fill: currentColor;
+  opacity: 0.035;
+  transition: opacity 0.3s;
+}
+
+.teia-setor.ativo {
+  opacity: 0.1;
+}
+
+/* Poderes: arcos em volta da teia */
+.teia-poder {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.25s;
+}
+
+.teia-poder.apagado {
+  opacity: 0.4;
+}
+
+.teia-poder-alvo {
+  fill: transparent;
+}
+
+.teia-poder-faixa {
+  fill: currentColor;
+  opacity: 0.55;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 60%, transparent));
+  transition: opacity 0.25s;
+}
+
+.teia-poder:hover .teia-poder-faixa,
+.teia-poder:focus-visible .teia-poder-faixa,
+.teia-poder.ativo .teia-poder-faixa {
+  opacity: 1;
+}
+
+.teia-poder:focus-visible .teia-poder-alvo {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.teia-poder-nome {
+  fill: currentColor;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* Ligações: a cor diz o poder de quem age; o traço, o tipo de ligação */
 .teia-ligacao {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
-  opacity: 0.5;
-  transition: opacity 0.2s, stroke-width 0.2s;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.42;
+  transition: opacity 0.25s, stroke-width 0.25s;
 }
 
-.teia-ligacao.voto {
+.teia-ligacao.tipo-elege {
   stroke: var(--text-muted);
-  stroke-dasharray: 3 5;
-  opacity: 0.35;
+  stroke-dasharray: 0.1 6;
+  stroke-width: 2;
+  opacity: 0.4;
 }
 
-.teia-ligacao.grupo {
-  stroke-dasharray: 1 6;
-  opacity: 0.3;
+.teia-ligacao.tipo-controla {
+  stroke-width: 2.4;
+}
+
+.teia-ligacao.tipo-julga {
+  stroke-dasharray: 10 5;
+}
+
+.teia-ligacao.tipo-indica {
+  stroke-dasharray: 4 4;
+}
+
+.teia-ligacao.tipo-repassa {
+  stroke-dasharray: 0.1 5;
+  stroke-width: 3;
+}
+
+.teia-ligacao.tipo-substitui {
+  stroke-width: 1.2;
+  stroke-dasharray: 7 3 1 3;
 }
 
 .teia-ligacao.ativa {
   opacity: 1;
-  stroke-width: 2.4;
 }
 
-.teia-ligacao.voto.ativa {
+.teia-ligacao.tipo-elege.ativa {
   stroke: var(--text);
-  opacity: 0.8;
 }
 
 .teia-ligacao.apagada {
-  opacity: 0.08;
+  opacity: 0.07;
 }
 
+/* Nós */
 .teia-no {
   cursor: pointer;
   outline: none;
-  transition: opacity 0.2s;
+  transition: opacity 0.25s;
 }
 
 .teia-no.apagado {
-  opacity: 0.35;
+  opacity: 0.3;
 }
 
 .teia-no-alvo {
   fill: transparent;
 }
 
-.teia-no-circulo {
-  fill: var(--surface);
+.teia-no-halo {
+  fill: currentColor;
+  opacity: 0.1;
+  transition: opacity 0.25s;
+}
+
+.teia-no-disco {
+  fill: color-mix(in srgb, currentColor 16%, #12171a);
   stroke: currentColor;
-  stroke-width: 2;
-  transition: fill 0.2s, stroke-width 0.2s;
+  stroke-width: 1.6;
+  transition: fill 0.25s;
+}
+
+.teia-no.sem-lista .teia-no-disco {
+  stroke-dasharray: 3 3;
 }
 
 .teia-no-miolo {
@@ -7125,45 +7198,37 @@ a.ranking-pessoa:hover .ranking-nome {
 }
 
 .teia-no-sigla {
-  fill: currentColor;
-  font-size: 12px;
+  fill: #0c0f10;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 15px;
   font-weight: 700;
   pointer-events: none;
 }
 
 .teia-no-rotulo {
   fill: var(--text);
-  font-size: 13px;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 13.5px;
   font-weight: 600;
   paint-order: stroke;
-  stroke: var(--surface);
+  stroke: #12171a;
   stroke-width: 5px;
   pointer-events: none;
 }
 
-.tipo-poder .teia-no-rotulo {
-  fill: currentColor;
-  font-size: 15px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.tipo-poder .teia-no-circulo {
-  stroke-dasharray: 4 4;
-}
-
-.tipo-centro .teia-no-circulo {
-  fill: var(--surface-muted);
+.tipo-centro .teia-no-disco {
+  fill: var(--text);
   stroke: var(--text);
 }
 
-.tipo-centro .teia-no-sigla {
+.tipo-centro .teia-no-halo {
   fill: var(--text);
+  opacity: 0.14;
 }
 
-.teia-no:hover .teia-no-circulo,
-.teia-no:focus-visible .teia-no-circulo {
-  stroke-width: 3.5;
+.teia-no:hover .teia-no-halo,
+.teia-no:focus-visible .teia-no-halo {
+  opacity: 0.28;
 }
 
 .teia-no:focus-visible .teia-no-alvo {
@@ -7171,196 +7236,19 @@ a.ranking-pessoa:hover .ranking-nome {
   stroke-width: 2;
 }
 
-.teia-no.ativo .teia-no-circulo {
+.teia-no.ativo .teia-no-disco {
   fill: currentColor;
-  stroke-width: 3;
 }
 
-.teia-no.ativo .teia-no-miolo,
-.teia-no.ativo .teia-no-sigla {
-  fill: var(--bg);
+.teia-no.ativo .teia-no-halo {
+  opacity: 0.3;
 }
 
-.teia-legenda {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  list-style: none;
-  margin: 6px 8px 0;
-  padding: 0;
-  font-size: 0.85rem;
-}
-
-.teia-legenda li {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.teia-legenda i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.teia-legenda li span,
-.teia-legenda-anel {
-  color: var(--text-muted);
-}
-
-.quem-decide-painel {
-  position: sticky;
-  top: 96px;
-  scroll-margin-top: 96px;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) + 6px);
-  background: var(--surface);
-  padding: 22px 22px 24px;
-  max-height: calc(100vh - 120px);
-  overflow-y: auto;
-}
-
-.painel-no {
-  display: grid;
-  gap: 16px;
-}
-
-.painel-no h3 {
-  font-size: 1.5rem;
-}
-
-.painel-no h4 {
-  margin: 0 0 6px;
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--poder);
-}
-
-.painel-no ul {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 6px;
-}
-
-.painel-etiquetas {
-  display: flex;
-  gap: 8px;
-}
-
-.painel-etiqueta {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.painel-etiqueta.poder {
-  border-color: color-mix(in srgb, var(--poder) 55%, transparent);
-  color: var(--poder);
-}
-
-.painel-fatos {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 14px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
-}
-
-.painel-fatos dt {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.painel-fatos dd {
-  margin: 0;
-  font-size: 0.95rem;
-}
-
-.painel-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.painel-chips button,
-.painel-ligacoes button {
-  font: inherit;
-  cursor: pointer;
-}
-
-.painel-chips button {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-muted);
-  color: var(--text);
-  padding: 4px 12px;
-  font-size: 0.85rem;
-}
-
-.painel-chips button:hover {
-  border-color: var(--poder);
-}
-
-.painel-no ul.painel-ligacoes {
-  list-style: none;
-  padding: 0;
-  gap: 6px;
-}
-
-.painel-ligacoes li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 6px;
-}
-
-.painel-ligacoes button {
-  border: 0;
-  background: none;
-  padding: 0;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  color: var(--accent);
-}
-
-.painel-base {
-  margin-top: -4px;
-}
-
-.painel-cta {
-  justify-self: start;
-}
-
-.quem-decide-lista {
-  scroll-margin-top: 96px;
-}
-
-@media (max-width: 900px) {
-  .quem-decide {
-    grid-template-columns: 1fr;
-  }
-
-  .quem-decide-painel {
-    position: static;
-    scroll-margin-top: 160px;
-    max-height: none;
-    overflow: visible;
-  }
-
-  .quem-decide-teia {
-    padding: 4px 0 12px;
-  }
+.teia-no.ativo .teia-no-miolo {
+  fill: #0c0f10;
 }
 
 /* Energia correndo pelos fios do cargo selecionado */
-
 .teia-energia {
   pointer-events: none;
 }
@@ -7419,17 +7307,215 @@ a.ranking-pessoa:hover .ranking-nome {
   }
 }
 
+/* Legenda dos traços */
+.teia-legenda {
+  margin: 4px 14px 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.teia-legenda ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  color: var(--text);
+}
+
+.teia-legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.teia-traco {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.teia-traco .teia-ligacao {
+  opacity: 1;
+}
+
+/* Painel */
+.quem-decide-painel {
+  position: sticky;
+  top: 96px;
+  scroll-margin-top: 96px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 6px);
+  background: var(--surface);
+  padding: 22px 22px 24px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+
+.painel-no {
+  display: grid;
+  gap: 16px;
+}
+
+.painel-no h3 {
+  font-size: 1.6rem;
+}
+
+.painel-no h4 {
+  margin: 0 0 6px;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--poder);
+}
+
+.painel-no ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.painel-etiquetas {
+  display: flex;
+  gap: 8px;
+}
+
+.painel-etiqueta {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.painel-etiqueta.poder {
+  border-color: color-mix(in srgb, var(--poder) 55%, transparent);
+  color: var(--poder);
+}
+
+.painel-fatos {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  border-left: 3px solid var(--poder);
+}
+
+.painel-fatos dt {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.painel-fatos dd {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.painel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.painel-chips button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text);
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+
+.painel-chips button:hover {
+  border-color: var(--poder);
+}
+
+.painel-ligacoes-bloco {
+  display: grid;
+  gap: 14px;
+}
+
+.painel-grupo h5 {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--grupo);
+}
+
+.painel-no ul.painel-ligacoes {
+  list-style: none;
+  padding: 0;
+  gap: 8px;
+}
+
+.painel-ligacoes li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.painel-ligacoes li .teia-traco {
+  color: var(--grupo);
+  align-self: center;
+}
+
+.painel-ligacoes button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--grupo) 70%, transparent);
+  text-underline-offset: 3px;
+}
+
+.painel-seta {
+  color: var(--grupo);
+}
+
+.painel-base {
+  margin-top: -4px;
+}
+
+.painel-cta {
+  justify-self: start;
+}
+
+.quem-decide-lista {
+  scroll-margin-top: 96px;
+}
+
+@media (max-width: 900px) {
+  .quem-decide {
+    grid-template-columns: 1fr;
+  }
+
+  .quem-decide-painel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    scroll-margin-top: 160px;
+  }
+}
+
 /* Telas pequenas: a teia ocupa a largura toda e os textos crescem para continuar legíveis. */
 @media (max-width: 640px) {
   .quem-decide-teia {
     margin-inline: -16px;
     border-radius: 0;
     border-inline: 0;
-    padding: 0 0 12px;
-  }
-
-  .teia-legenda {
-    margin-inline: 16px;
+    padding: 0 0 14px;
   }
 }
 
@@ -7438,8 +7524,8 @@ a.ranking-pessoa:hover .ranking-nome {
   stroke-width: 6px;
 }
 
-.teia.compacta .tipo-poder .teia-no-rotulo {
-  font-size: 22px;
+.teia.compacta .teia-poder-nome {
+  font-size: 27px;
 }
 
 .teia.compacta .teia-anel-rotulo {
@@ -7447,14 +7533,14 @@ a.ranking-pessoa:hover .ranking-nome {
 }
 
 .teia.compacta .teia-no-sigla {
-  font-size: 17px;
+  font-size: 19px;
 }
 
 .teia.compacta .teia-ligacao {
   stroke-width: 2.2;
 }
 
-.teia.compacta .teia-ligacao.ativa {
+.teia.compacta .teia-ligacao.tipo-controla {
   stroke-width: 3.2;
 }
 

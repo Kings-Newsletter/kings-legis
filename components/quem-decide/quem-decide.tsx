@@ -4,7 +4,18 @@ import { useRef, useState } from "react";
 
 import { DiretorioRepresentantes, type CargoFiltro } from "@/components/representantes/diretorio";
 import { DIRETORIO_TRIBUNAIS_CNJ } from "@/lib/justica";
-import { NO_POR_ID, PODERES, ligacoesDe, noDoCargo, type NoTeia } from "@/lib/quem-decide";
+import {
+  NO_POR_ID,
+  PODERES,
+  TIPOS_LIGACAO,
+  cargosDoPoder,
+  ligacoesDe,
+  noDoCargo,
+  type LigacaoVista,
+  type NoTeia,
+  type Poder,
+  type TipoLigacao,
+} from "@/lib/quem-decide";
 
 import { TeiaPoder } from "./teia";
 
@@ -42,15 +53,20 @@ export function QuemDecide() {
         </h2>
         <div className="quem-decide-teia">
           <TeiaPoder selecionado={selecionado} aoEscolher={(id) => escolher(id, true)} />
-          <ul className="teia-legenda" aria-label="Legenda">
-            {Object.values(PODERES).map((p) => (
-              <li key={p.nome} style={{ color: p.cor }}>
-                <i aria-hidden="true" />
-                <span>{p.nome}</span>
-              </li>
-            ))}
-            <li className="teia-legenda-anel">Anéis: federal, estadual e municipal, do centro para fora</li>
-          </ul>
+          <div className="teia-legenda">
+            <p>
+              Cada cor é um poder; os anéis vão do federal, no centro, ao municipal. O traço diz que tipo de ligação
+              une dois cargos:
+            </p>
+            <ul aria-label="Tipos de ligação">
+              {(Object.keys(TIPOS_LIGACAO) as TipoLigacao[]).map((t) => (
+                <li key={t}>
+                  <Traco tipo={t} />
+                  {TIPOS_LIGACAO[t]}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
         <aside className="quem-decide-painel" ref={painel} aria-live="polite">
           {no && <Painel no={no} aoEscolher={(id) => escolher(id)} />}
@@ -64,13 +80,27 @@ export function QuemDecide() {
   );
 }
 
+/** Amostra do traço de um tipo de ligação, igual ao da teia. */
+function Traco({ tipo }: { tipo: TipoLigacao }) {
+  return (
+    <svg className="teia-traco" width="34" height="10" viewBox="0 0 34 10" aria-hidden="true">
+      <path className={`teia-ligacao ativa tipo-${tipo}`} d="M2 5 H32" />
+    </svg>
+  );
+}
+
+const ORDEM_GRUPOS: (Poder | "voce")[] = ["legislativo", "executivo", "judiciario", "voce"];
+
 function Painel({ no, aoEscolher }: { no: NoTeia; aoEscolher: (id: string) => void }) {
-  const { saem, chegam } = ligacoesDe(no.id);
-  const membros = saem.filter((l) => l.frase === "inclui");
-  const ehPoder = (id: string) => NO_POR_ID.get(id)?.tipo === "poder";
-  const influencia = saem.filter((l) => !ehPoder(no.id));
-  const influenciado = chegam.filter((l) => !ehPoder(l.outro));
+  const ligacoes = ligacoesDe(no.id);
+  const membros = no.tipo === "poder" && no.poder ? cargosDoPoder(no.poder) : [];
   const poder = no.poder ? PODERES[no.poder] : null;
+
+  // Agrupa as ligações pelo poder do outro lado: responde "com quem este cargo se liga em cada poder".
+  const grupos = ORDEM_GRUPOS.map((g) => ({
+    grupo: g,
+    itens: ligacoes.filter((l) => (NO_POR_ID.get(l.outro)?.poder ?? "voce") === g),
+  })).filter((g) => g.itens.length > 0);
 
   return (
     <div className="painel-no" style={{ ["--poder" as string]: poder?.cor ?? "var(--accent)" }}>
@@ -119,25 +149,35 @@ function Painel({ no, aoEscolher }: { no: NoTeia; aoEscolher: (id: string) => vo
           <h4>Cargos deste poder</h4>
           <div className="painel-chips">
             {membros.map((m) => (
-              <button key={m.outro} type="button" onClick={() => aoEscolher(m.outro)}>
-                {NO_POR_ID.get(m.outro)?.rotulo}
+              <button key={m.id} type="button" onClick={() => aoEscolher(m.id)}>
+                {m.rotulo}
               </button>
             ))}
           </div>
         </section>
       )}
 
-      <ListaLigacoes
-        titulo={no.tipo === "centro" ? "O que você faz" : "O que faz com os outros"}
-        itens={influencia}
-        saindo
-        aoEscolher={aoEscolher}
-      />
-      <ListaLigacoes
-        titulo={no.tipo === "centro" ? "Quem age sobre você" : "Quem age sobre este cargo"}
-        itens={influenciado}
-        aoEscolher={aoEscolher}
-      />
+      {grupos.length > 0 && (
+        <section className="painel-ligacoes-bloco">
+          <h4>Com quem se liga</h4>
+          {grupos.map(({ grupo, itens }) => (
+            <div key={grupo} className="painel-grupo" style={{ ["--grupo" as string]: grupo === "voce" ? "var(--text)" : PODERES[grupo].cor }}>
+              <h5>
+                {grupo === "voce"
+                  ? "Eleitor"
+                  : grupo === no.poder
+                    ? `No próprio ${PODERES[grupo].nome}`
+                    : `No ${PODERES[grupo].nome}`}
+              </h5>
+              <ul className="painel-ligacoes">
+                {itens.map((l) => (
+                  <ItemLigacao key={`${l.outro}-${l.frase}`} l={l} aoEscolher={aoEscolher} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
 
       {no.base && <p className="muted small painel-base">Base: {no.base}</p>}
 
@@ -150,53 +190,41 @@ function Painel({ no, aoEscolher }: { no: NoTeia; aoEscolher: (id: string) => vo
             document.getElementById("lista-pessoas")?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
         >
-          Ver quem ocupa o cargo ↓
+          Ver quem ocupa o cargo
         </a>
       )}
       {no.id === "tj" && (
         <a className="btn painel-cta" href={DIRETORIO_TRIBUNAIS_CNJ} target="_blank" rel="noopener noreferrer">
-          Tribunais no diretório do CNJ ↗
+          Tribunais no diretório do CNJ
         </a>
       )}
     </div>
   );
 }
 
-function ListaLigacoes({
-  titulo,
-  itens,
-  saindo = false,
-  aoEscolher,
-}: {
-  titulo: string;
-  itens: { outro: string; frase: string }[];
-  /** Saindo: "indica os ministros → STF". Chegando: "Presidente da República indica os ministros". */
-  saindo?: boolean;
-  aoEscolher: (id: string) => void;
-}) {
-  if (itens.length === 0) return null;
+/** Uma ligação lida como frase: "indica os ministros do STF" (saindo) ou "Senadores julgam o impeachment" (chegando). */
+function ItemLigacao({ l, aoEscolher }: { l: LigacaoVista; aoEscolher: (id: string) => void }) {
+  const outro = NO_POR_ID.get(l.outro);
+  if (!outro) return null;
+  const botao = (
+    <button type="button" onClick={() => aoEscolher(l.outro)}>
+      {outro.rotulo}
+    </button>
+  );
   return (
-    <section>
-      <h4>{titulo}</h4>
-      <ul className="painel-ligacoes">
-        {itens.map((l) => {
-          const outro = NO_POR_ID.get(l.outro);
-          if (!outro) return null;
-          return (
-            <li key={`${l.outro}-${l.frase}`}>
-              {saindo && <span className="muted">{l.frase} →</span>}
-              <button
-                type="button"
-                onClick={() => aoEscolher(l.outro)}
-                style={{ color: outro.poder ? PODERES[outro.poder].cor : undefined }}
-              >
-                {outro.rotulo}
-              </button>
-              {!saindo && <span className="muted">{l.frase}</span>}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <li className={l.saindo ? "saindo" : "chegando"}>
+      <Traco tipo={l.tipo} />
+      <span>
+        {l.saindo ? (
+          <>
+            {l.frase} <span className="painel-seta" aria-label="para">→</span> {botao}
+          </>
+        ) : (
+          <>
+            {botao} {l.frase}
+          </>
+        )}
+      </span>
+    </li>
   );
 }

@@ -62,16 +62,28 @@ export interface NoGrupo extends NoBase {
 
 export type NoTeia = NoCargo | NoGrupo;
 
+/** Natureza da ligação: define o traço do fio e a legenda. */
+export type TipoLigacao = "elege" | "leis" | "controla" | "julga" | "indica" | "repassa" | "substitui";
+
+export const TIPOS_LIGACAO: Record<TipoLigacao, string> = {
+  elege: "Elege",
+  leis: "Leis e orçamento",
+  controla: "Aprova e fiscaliza",
+  julga: "Julga",
+  indica: "Indica e nomeia",
+  repassa: "Repassa dinheiro",
+  substitui: "Substitui",
+};
+
 export interface Ligacao {
   de: string;
   para: string;
+  tipo: TipoLigacao;
   /** O que `de` faz em relação a `para`, com `de` como sujeito ("indica os ministros"). */
   rotulo: string;
-  /** Ligações do eleitor: desenhadas mais discretas. */
-  voto?: boolean;
 }
 
-export const RAIO = { federal: 140, estadual: 228, municipal: 305, poder: 372 } as const;
+export const RAIO = { federal: 140, estadual: 228, municipal: 305, poder: 352 } as const;
 
 export const PODERES: Record<Poder, { nome: string; cor: string; angulo: number }> = {
   legislativo: { nome: "Legislativo", cor: "#34a89a", angulo: -90 },
@@ -381,7 +393,7 @@ export const NOS: NoTeia[] = [
   {
     id: "vice-prefeito",
     tipo: "cargo",
-    compacto: { curto: "Vice", lado: "esq" },
+    compacto: { curto: "Vice", lado: "acima" },
     poder: "executivo",
     esfera: "municipal",
     cargo: "Vice-prefeito(a)",
@@ -493,64 +505,65 @@ export const NOS: NoTeia[] = [
 
 export const LIGACOES: Ligacao[] = [
   // O voto
-  { de: "voce", para: "presidente", rotulo: "elege", voto: true },
-  { de: "voce", para: "senador", rotulo: "elege", voto: true },
-  { de: "voce", para: "deputado-federal", rotulo: "elege", voto: true },
-  { de: "voce", para: "governador", rotulo: "elege", voto: true },
-  { de: "voce", para: "deputado-estadual", rotulo: "elege", voto: true },
-  { de: "voce", para: "deputado-distrital", rotulo: "elege, no DF", voto: true },
-  { de: "voce", para: "prefeito", rotulo: "elege", voto: true },
-  { de: "voce", para: "vereador", rotulo: "elege", voto: true },
+  { de: "voce", para: "presidente", tipo: "elege", rotulo: "elege" },
+  { de: "voce", para: "senador", tipo: "elege", rotulo: "elege" },
+  { de: "voce", para: "deputado-federal", tipo: "elege", rotulo: "elege" },
+  { de: "voce", para: "governador", tipo: "elege", rotulo: "elege" },
+  { de: "voce", para: "deputado-estadual", tipo: "elege", rotulo: "elege" },
+  { de: "voce", para: "deputado-distrital", tipo: "elege", rotulo: "elege, no DF" },
+  { de: "voce", para: "prefeito", tipo: "elege", rotulo: "elege" },
+  { de: "voce", para: "vereador", tipo: "elege", rotulo: "elege" },
 
-  // Federal
-  { de: "deputado-federal", para: "senador", rotulo: "enviam projetos para revisão" },
-  { de: "senador", para: "presidente", rotulo: "enviam leis para sanção ou veto" },
-  { de: "deputado-federal", para: "presidente", rotulo: "autorizam processo de impeachment" },
-  { de: "vice-presidente", para: "presidente", rotulo: "substitui em impedimentos e sucede se o cargo vagar" },
-  { de: "presidente", para: "stf", rotulo: "indica os ministros" },
-  { de: "senador", para: "stf", rotulo: "aprovam os indicados" },
-  { de: "presidente", para: "stj", rotulo: "indica os ministros" },
-  { de: "senador", para: "stj", rotulo: "aprovam os indicados" },
-  { de: "stf", para: "deputado-federal", rotulo: "julga se as leis são constitucionais" },
-  { de: "stf", para: "presidente", rotulo: "julga por crimes comuns" },
-  { de: "stf", para: "tse", rotulo: "cede três ministros" },
-  { de: "stj", para: "tse", rotulo: "cede dois ministros" },
-  { de: "tse", para: "voce", rotulo: "organiza a eleição" },
+  // Federal: Executivo e Legislativo
+  { de: "presidente", para: "deputado-federal", tipo: "leis", rotulo: "envia projetos, o orçamento e medidas provisórias, que começam pela Câmara" },
+  { de: "presidente", para: "senador", tipo: "leis", rotulo: "sanciona ou veta as leis aprovadas pelo Congresso" },
+  { de: "deputado-federal", para: "senador", tipo: "leis", rotulo: "enviam projetos para revisão" },
+  { de: "deputado-federal", para: "presidente", tipo: "controla", rotulo: "autorizam o processo de impeachment e, com o Senado, podem derrubar vetos" },
+  { de: "senador", para: "presidente", tipo: "controla", rotulo: "julgam o impeachment e, com a Câmara, podem derrubar vetos" },
+  { de: "vice-presidente", para: "presidente", tipo: "substitui", rotulo: "substitui em impedimentos e sucede se o cargo vagar" },
+
+  // Federal: Judiciário
+  { de: "presidente", para: "stf", tipo: "indica", rotulo: "indica os ministros" },
+  { de: "senador", para: "stf", tipo: "controla", rotulo: "sabatinam e aprovam os indicados" },
+  { de: "presidente", para: "stj", tipo: "indica", rotulo: "indica os ministros, a partir de lista do STJ" },
+  { de: "senador", para: "stj", tipo: "controla", rotulo: "sabatinam e aprovam os indicados" },
+  { de: "presidente", para: "tse", tipo: "indica", rotulo: "nomeia os dois ministros juristas, a partir de lista do STF" },
+  { de: "stf", para: "presidente", tipo: "julga", rotulo: "julga por crimes comuns" },
+  { de: "stf", para: "deputado-federal", tipo: "julga", rotulo: "julga se as leis são constitucionais e julga deputados por crimes comuns" },
+  { de: "stf", para: "senador", tipo: "julga", rotulo: "julga senadores por crimes comuns" },
+  { de: "stf", para: "tse", tipo: "indica", rotulo: "cede três ministros" },
+  { de: "stj", para: "tse", tipo: "indica", rotulo: "cede dois ministros" },
+  { de: "tse", para: "voce", tipo: "julga", rotulo: "organiza a eleição e julga as disputas eleitorais" },
 
   // Entre esferas
-  { de: "senador", para: "governador", rotulo: "representam o estado e autorizam seus empréstimos externos" },
-  { de: "presidente", para: "governador", rotulo: "repassa recursos federais" },
-  { de: "stj", para: "governador", rotulo: "julga por crimes comuns" },
-  { de: "governador", para: "prefeito", rotulo: "repassam parte do ICMS e do IPVA" },
-  { de: "tj", para: "prefeito", rotulo: "julgam por crimes comuns" },
-  { de: "governador", para: "tj", rotulo: "nomeiam desembargadores do quinto constitucional" },
+  { de: "senador", para: "governador", tipo: "controla", rotulo: "autorizam os empréstimos externos dos estados" },
+  { de: "presidente", para: "governador", tipo: "repassa", rotulo: "repassa recursos federais" },
+  { de: "stj", para: "governador", tipo: "julga", rotulo: "julga por crimes comuns" },
+  { de: "governador", para: "prefeito", tipo: "repassa", rotulo: "repassam parte do ICMS e do IPVA" },
+  { de: "tj", para: "prefeito", tipo: "julga", rotulo: "julgam por crimes comuns" },
+  { de: "governador", para: "tj", tipo: "indica", rotulo: "nomeiam desembargadores do quinto constitucional" },
 
   // Estadual
-  { de: "deputado-estadual", para: "governador", rotulo: "aprovam leis e fiscalizam" },
-  { de: "deputado-distrital", para: "governador", rotulo: "fiscalizam o governador do DF" },
-  { de: "vice-governador", para: "governador", rotulo: "substituem em impedimentos e sucedem se o cargo vagar" },
+  { de: "governador", para: "deputado-estadual", tipo: "leis", rotulo: "enviam projetos e o orçamento e sancionam ou vetam as leis" },
+  { de: "deputado-estadual", para: "governador", tipo: "controla", rotulo: "fiscalizam e julgam as contas" },
+  { de: "deputado-distrital", para: "governador", tipo: "controla", rotulo: "fiscalizam o governador do DF" },
+  { de: "vice-governador", para: "governador", tipo: "substitui", rotulo: "substituem em impedimentos e sucedem se o cargo vagar" },
 
   // Municipal
-  { de: "vereador", para: "prefeito", rotulo: "aprovam leis e fiscalizam" },
-  { de: "vice-prefeito", para: "prefeito", rotulo: "substituem em impedimentos e sucedem se o cargo vagar" },
-
-  // Poderes agrupam seus cargos
-  ...(["senador", "deputado-federal", "deputado-estadual", "deputado-distrital", "vereador"] as const).map((id) => ({
-    de: "legislativo",
-    para: id,
-    rotulo: "inclui",
-  })),
-  ...(["presidente", "vice-presidente", "governador", "vice-governador", "prefeito", "vice-prefeito"] as const).map((id) => ({
-    de: "executivo",
-    para: id,
-    rotulo: "inclui",
-  })),
-  ...(["stf", "stj", "tse", "tj"] as const).map((id) => ({
-    de: "judiciario",
-    para: id,
-    rotulo: "inclui",
-  })),
+  { de: "prefeito", para: "vereador", tipo: "leis", rotulo: "enviam projetos e o orçamento e sancionam ou vetam as leis" },
+  { de: "vereador", para: "prefeito", tipo: "controla", rotulo: "fiscalizam, julgam as contas e podem cassar o mandato" },
+  { de: "vice-prefeito", para: "prefeito", tipo: "substitui", rotulo: "substituem em impedimentos e sucedem se o cargo vagar" },
 ];
+
+/** Cargos de cada poder, na ordem da teia. */
+export function cargosDoPoder(poder: Poder) {
+  return NOS.filter((no): no is NoCargo => no.tipo === "cargo" && no.poder === poder);
+}
+
+/** Uma chave por par de nós: dois sentidos entre os mesmos nós viram um só fio no desenho. */
+export function chavePar(a: string, b: string) {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
 
 export const NO_POR_ID = new Map(NOS.map((no) => [no.id, no]));
 
@@ -565,10 +578,19 @@ export function posicao(no: Pick<NoBase, "angulo" | "raio">) {
   return { x: Math.round(Math.cos(rad) * no.raio * 10) / 10, y: Math.round(Math.sin(rad) * no.raio * 10) / 10 };
 }
 
-/** Ligações de um nó: o que ele faz com os outros e o que os outros fazem com ele. */
-export function ligacoesDe(id: string) {
-  return {
-    saem: LIGACOES.filter((l) => l.de === id).map((l) => ({ outro: l.para, frase: l.rotulo })),
-    chegam: LIGACOES.filter((l) => l.para === id).map((l) => ({ outro: l.de, frase: l.rotulo })),
-  };
+export interface LigacaoVista {
+  outro: string;
+  frase: string;
+  tipo: TipoLigacao;
+  /** true: este nó age sobre o outro; false: o outro age sobre este. */
+  saindo: boolean;
+}
+
+/** Ligações de um nó, vistas a partir dele. */
+export function ligacoesDe(id: string): LigacaoVista[] {
+  return LIGACOES.flatMap((l): LigacaoVista[] => {
+    if (l.de === id) return [{ outro: l.para, frase: l.rotulo, tipo: l.tipo, saindo: true }];
+    if (l.para === id) return [{ outro: l.de, frase: l.rotulo, tipo: l.tipo, saindo: false }];
+    return [];
+  });
 }
