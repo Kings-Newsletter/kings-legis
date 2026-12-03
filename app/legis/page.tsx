@@ -127,10 +127,9 @@ export default async function LegisHome() {
 
       <MapaLazy />
 
-      <section aria-labelledby="radar-titulo" className="radar">
+      <section aria-labelledby="atos-oficiais-titulo" className="radar">
         <div className="card-head">
-          <h2 id="radar-titulo">Radar do dia</h2>
-          <Link href="/radar">Abrir o Radar</Link>
+          <h2 id="atos-oficiais-titulo">Atos oficiais e tribunais</h2>
         </div>
         <div className="radar-cards">
           <article className="card">
@@ -155,9 +154,6 @@ export default async function LegisHome() {
                 Nenhuma lei, decreto ou medida provisória nesta edição; {edicao.atos.length} outros atos na Seção 1.
               </p>
             )}
-            <Link href="/radar?ver=dou" className="small">
-              {destaquesDou.length > 4 ? `Mais ${destaquesDou.length - 4} destaques e todos os atos →` : "Todos os atos da edição →"}
-            </Link>
           </article>
           {TRIBUNAIS_HOME.map((t) => (
             <article key={t} className="card">
@@ -176,9 +172,6 @@ export default async function LegisHome() {
                   ))}
                 </ul>
               )}
-              <Link href="/radar?ver=tribunais" className="small">
-                STF, STJ, TSE e TST no Radar →
-              </Link>
             </article>
           ))}
         </div>
