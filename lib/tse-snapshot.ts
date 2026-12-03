@@ -70,36 +70,39 @@ async function carregarEleitos(ano: 2022 | 2026): Promise<Parlamentar[]> {
 
   try {
     for await (const registro of parser) {
-    const cargo = CARGOS[registro.DS_CARGO ?? ""];
-    if (
-      registro.ANO_ELEICAO !== String(ano) ||
-      !cargo ||
-      !registro.DS_SIT_TOT_TURNO?.startsWith("ELEITO")
-    ) {
-      continue;
-    }
+      const cargo = CARGOS[registro.DS_CARGO ?? ""];
+      if (
+        registro.ANO_ELEICAO !== String(ano) ||
+        !cargo ||
+        !registro.DS_SIT_TOT_TURNO?.startsWith("ELEITO")
+      ) {
+        continue;
+      }
 
-    const uf = registro.SG_UF ?? "";
-    const candidatoId = registro.SQ_CANDIDATO ?? "";
-    const nome = registro.NM_URNA_CANDIDATO?.trim() ?? "";
-    const nacional = cargo === "Presidente(a)" || cargo === "Vice-presidente(a)";
-    if (!(nacional ? uf === "BR" : UFS.includes(uf)) || !/^\d+$/.test(candidatoId) || !nome) {
-      throw new Error(`O TSE publicou um candidato eleito de ${ano} sem UF, identificador ou nome válido.`);
-    }
+      const uf = registro.SG_UF ?? "";
+      const candidatoId = registro.SQ_CANDIDATO ?? "";
+      const nome = registro.NM_URNA_CANDIDATO?.trim() ?? "";
+      const nacional = cargo === "Presidente(a)" || cargo === "Vice-presidente(a)";
+      if (!(nacional ? uf === "BR" : UFS.includes(uf)) || !/^\d+$/.test(candidatoId) || !nome) {
+        throw new Error(`O TSE publicou um candidato eleito de ${ano} sem UF, identificador ou nome válido.`);
+      }
 
-    const id = `tse-${ano}-${configuracao.eleicao.id}-${uf}-${candidatoId}`;
-    pessoas.set(id, {
-      id,
-      nome: nomeProprio(nome),
-      partido: registro.SG_PARTIDO?.trim() || "—",
-      uf,
-      cargo,
-      foto: `https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/${configuracao.eleicao.id}/${candidatoId}/${uf}`,
-      url: `https://divulgacandcontas.tse.jus.br/divulga/#/candidato/${ano}/${configuracao.eleicao.id}/${uf}/${candidatoId}`,
-      anoEleicao: ano,
-      anoInicioMandato: ano + 1,
-      anoFimMandato: ano + (cargo === "Senador(a)" ? 8 : 4),
-    });
+      const id = `tse-${ano}-${configuracao.eleicao.id}-${uf}-${candidatoId}`;
+      pessoas.set(id, {
+        id,
+        nome: nomeProprio(nome),
+        partido: registro.SG_PARTIDO?.trim() || "—",
+        uf,
+        cargo,
+        foto: `https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/${configuracao.eleicao.id}/${candidatoId}/${uf}`,
+        url: `https://divulgacandcontas.tse.jus.br/divulga/#/candidato/${ano}/${configuracao.eleicao.id}/${uf}/${candidatoId}`,
+        anoEleicao: ano,
+        anoInicioMandato: ano + 1,
+        anoFimMandato: ano + (cargo === "Senador(a)" ? 8 : 4),
+      });
+    }
+  } finally {
+    origem.destroy();
   }
 
   if (pessoas.size === 0) throw new Error(`O arquivo do TSE não contém eleitos para os cargos esperados em ${ano}.`);
