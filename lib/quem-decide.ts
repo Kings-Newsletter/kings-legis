@@ -26,11 +26,15 @@ export type CargoDiretorio =
   | "Vice-prefeito(a)"
   | "Vereador(a)";
 
+export type Lado = "esq" | "dir" | "acima" | "abaixo";
+
 interface NoBase {
   id: string;
   rotulo: string;
   /** Rótulo curto para o desenho. */
   curto: string;
+  /** Em telas pequenas os textos crescem: rótulo e lado que evitam encavalar. */
+  compacto?: { curto?: string; lado: Lado };
   /** Posição polar: ângulo em graus (0 = direita, sentido horário) e raio no viewBox. */
   angulo: number;
   raio: number;
@@ -148,6 +152,7 @@ export const NOS: NoTeia[] = [
   {
     id: "senador",
     tipo: "cargo",
+    compacto: { lado: "esq" },
     poder: "legislativo",
     esfera: "federal",
     cargo: "Senador(a)",
@@ -172,6 +177,7 @@ export const NOS: NoTeia[] = [
   {
     id: "deputado-federal",
     tipo: "cargo",
+    compacto: { lado: "dir" },
     poder: "legislativo",
     esfera: "federal",
     cargo: "Deputado(a) federal",
@@ -195,6 +201,7 @@ export const NOS: NoTeia[] = [
   {
     id: "deputado-estadual",
     tipo: "cargo",
+    compacto: { lado: "esq" },
     poder: "legislativo",
     esfera: "estadual",
     cargo: "Deputado(a) estadual",
@@ -217,6 +224,7 @@ export const NOS: NoTeia[] = [
   {
     id: "deputado-distrital",
     tipo: "cargo",
+    compacto: { lado: "dir" },
     poder: "legislativo",
     esfera: "estadual",
     cargo: "Deputado(a) distrital",
@@ -239,6 +247,7 @@ export const NOS: NoTeia[] = [
   {
     id: "vereador",
     tipo: "cargo",
+    compacto: { lado: "dir" },
     poder: "legislativo",
     esfera: "municipal",
     cargo: "Vereador(a)",
@@ -263,6 +272,7 @@ export const NOS: NoTeia[] = [
   {
     id: "presidente",
     tipo: "cargo",
+    compacto: { lado: "esq" },
     poder: "executivo",
     esfera: "federal",
     cargo: "Presidente(a)",
@@ -286,6 +296,7 @@ export const NOS: NoTeia[] = [
   {
     id: "vice-presidente",
     tipo: "cargo",
+    compacto: { curto: "Vice", lado: "acima" },
     poder: "executivo",
     esfera: "federal",
     cargo: "Vice-presidente(a)",
@@ -304,6 +315,7 @@ export const NOS: NoTeia[] = [
   {
     id: "governador",
     tipo: "cargo",
+    compacto: { lado: "esq" },
     poder: "executivo",
     esfera: "estadual",
     cargo: "Governador(a)",
@@ -327,6 +339,7 @@ export const NOS: NoTeia[] = [
   {
     id: "vice-governador",
     tipo: "cargo",
+    compacto: { curto: "Vice", lado: "acima" },
     poder: "executivo",
     esfera: "estadual",
     cargo: "Vice-governador(a)",
@@ -344,6 +357,7 @@ export const NOS: NoTeia[] = [
   {
     id: "prefeito",
     tipo: "cargo",
+    compacto: { lado: "abaixo" },
     poder: "executivo",
     esfera: "municipal",
     cargo: "Prefeito(a)",
@@ -367,6 +381,7 @@ export const NOS: NoTeia[] = [
   {
     id: "vice-prefeito",
     tipo: "cargo",
+    compacto: { curto: "Vice", lado: "esq" },
     poder: "executivo",
     esfera: "municipal",
     cargo: "Vice-prefeito(a)",
@@ -386,6 +401,7 @@ export const NOS: NoTeia[] = [
   {
     id: "stf",
     tipo: "cargo",
+    compacto: { lado: "dir" },
     poder: "judiciario",
     esfera: "federal",
     cargo: "Ministro(a) do STF",
@@ -409,6 +425,7 @@ export const NOS: NoTeia[] = [
   {
     id: "stj",
     tipo: "cargo",
+    compacto: { lado: "dir" },
     poder: "judiciario",
     esfera: "federal",
     cargo: "Ministro(a) do STJ",
@@ -430,6 +447,7 @@ export const NOS: NoTeia[] = [
   {
     id: "tse",
     tipo: "cargo",
+    compacto: { lado: "abaixo" },
     poder: "judiciario",
     esfera: "federal",
     cargo: "Ministro(a) do TSE",
@@ -452,6 +470,7 @@ export const NOS: NoTeia[] = [
   {
     id: "tj",
     tipo: "cargo",
+    compacto: { curto: "Trib. de Justiça", lado: "abaixo" },
     poder: "judiciario",
     esfera: "estadual",
     rotulo: "Tribunais de Justiça",
