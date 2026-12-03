@@ -7808,3 +7808,598 @@ a.ranking-pessoa:hover .ranking-nome {
 @media (prefers-reduced-motion: reduce) {
   .legis-action-primary, .legis-question, .legis-impact-callout { transition: none; }
 }
+
+
+/* ============================================================
+   RESPONSIVIDADE GLOBAL — largura total, conteúdo fluido e mobile
+   Escopo: todas as páginas do King’s Legis.
+   ============================================================ */
+
+:root {
+  --max-width: 100%;
+}
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body,
+main,
+main > *,
+.container,
+.pagina,
+.home {
+  min-width: 0;
+}
+
+main {
+  width: 100%;
+}
+
+.container {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: clamp(16px, 3vw, 48px);
+}
+
+.container.home,
+.container.pagina {
+  width: 100%;
+  max-width: none;
+}
+
+.home,
+.pagina {
+  width: 100%;
+}
+
+.pagina > *,
+.home > *,
+.card,
+.duas-colunas > *,
+.grid > *,
+.quem-decide > *,
+.legis-masthead > *,
+.legis-questions > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.card,
+.notice,
+.vazio {
+  overflow-wrap: anywhere;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+p,
+li,
+dd,
+dt,
+a,
+button,
+small {
+  overflow-wrap: anywhere;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+
+.duas-colunas,
+.grid,
+.quem-decide,
+.legis-masthead,
+.legis-questions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.duas-colunas > .card {
+  flex: 1 1 0;
+}
+
+.card-head,
+.proposicao-topo,
+.ficha-estado,
+.agenda-controles,
+.agenda-calendario-topo {
+  min-width: 0;
+}
+
+.ficha-dados {
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+}
+
+.ficha-dados dd,
+.ficha-dados dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A tramitação é horizontal em telas largas e vira uma linha vertical no celular. */
+.trilha-passos {
+  min-width: 0;
+}
+
+.trilha-passo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trilha-nome {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.linha-tempo {
+  min-width: 0;
+  padding-left: 22px;
+  gap: 14px;
+}
+
+.evento {
+  min-width: 0;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-muted) 72%, transparent);
+}
+
+.evento::before {
+  left: -29px;
+  top: 18px;
+  width: 11px;
+  height: 11px;
+  box-shadow: 0 0 0 4px var(--bg);
+}
+
+.evento > p {
+  min-width: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.evento a {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.evento-topo {
+  align-items: center;
+  gap: 5px 10px;
+}
+
+.evento-topo time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calendário mantém os sete dias sem esmagar os rótulos das sessões.
+   No celular, a célula vira um seletor compacto; os detalhes ficam na pauta abaixo. */
+.calendario-linha {
+  min-width: 0;
+}
+
+.calendario-celula {
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.calendario-sessao,
+.calendario-comissoes,
+.calendario-mais {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agenda-lista {
+  min-width: 0;
+  padding-left: 0;
+}
+
+.agenda-lista > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.quem-decide {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+
+.quem-decide-teia,
+.quem-decide-painel {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.teia {
+  max-width: 100%;
+}
+
+@media (min-width: 1600px) {
+  .container {
+    padding-inline: clamp(48px, 4vw, 88px);
+  }
+
+  .pagina,
+  .home {
+    gap: 36px;
+  }
+}
+
+@media (max-width: 900px) {
+  .duas-colunas,
+  .grid,
+  .quem-decide,
+  .legis-masthead,
+  .legis-questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .duas-colunas > .card {
+    flex-basis: 100%;
+  }
+
+  .container {
+    padding-inline: 20px;
+  }
+
+  .agenda-controles {
+    flex-wrap: wrap;
+  }
+
+  .agenda-controles > * {
+    max-width: 100%;
+  }
+
+  .quem-decide {
+    gap: 16px;
+  }
+
+  .quem-decide-painel {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding-inline: 14px;
+  }
+
+  .home,
+  .pagina {
+    padding-top: 22px;
+    padding-bottom: 34px;
+    gap: 20px;
+  }
+
+  .pagina > h1 {
+    font-size: clamp(1.8rem, 8vw, 2.5rem);
+    line-height: 1.08;
+  }
+
+  .lead {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .card {
+    padding: 16px;
+    border-radius: 13px;
+    gap: 12px;
+  }
+
+  .card-head {
+    align-items: flex-start;
+  }
+
+  .duas-colunas {
+    gap: 14px;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ficha-dados {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .ficha-dados dd {
+    margin-bottom: 10px;
+  }
+
+  .ficha-dados dt {
+    font-weight: 650;
+  }
+
+  .trilha-passos {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-left: 4px;
+  }
+
+  .trilha-passo {
+    position: relative;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    padding: 4px 0;
+  }
+
+  .trilha-passo:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    top: 25px;
+    bottom: -8px;
+    width: 2px;
+    background: var(--border);
+  }
+
+  .trilha-passo.feita:not(:last-child)::after {
+    background: var(--accent);
+  }
+
+  .trilha-barra {
+    position: relative;
+    z-index: 1;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+  }
+
+  .trilha-passo.feita .trilha-barra,
+  .trilha-passo.atual .trilha-barra {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .trilha-passo.atual .trilha-barra {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  .trilha-nome {
+    font-size: .88rem;
+  }
+
+  .linha-tempo {
+    padding-left: 18px;
+    gap: 12px;
+  }
+
+  .evento {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .evento::before {
+    left: -25px;
+    top: 16px;
+    width: 10px;
+    height: 10px;
+  }
+
+  .evento-topo {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+    font-size: .82rem;
+  }
+
+  .agenda-calendario {
+    padding: 10px;
+  }
+
+  .agenda-calendario-topo {
+    gap: 6px;
+  }
+
+  .agenda-calendario-topo h2 {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 1.05rem;
+  }
+
+  .agenda-calendario-topo .calendario-nav {
+    flex: 0 0 34px;
+    display: grid;
+    place-items: center;
+  }
+
+  .calendario-dias-semana span {
+    padding: 7px 1px;
+    text-align: center;
+    font-size: .62rem;
+  }
+
+  .calendario-celula {
+    min-height: 58px;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 5px 1px;
+  }
+
+  .calendario-numero {
+    font-size: .76rem;
+  }
+
+  .calendario-sessao,
+  .calendario-comissoes,
+  .calendario-mais {
+    display: none;
+  }
+
+  .calendario-ponto {
+    width: 5px;
+    height: 5px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .calendario-legenda {
+    font-size: .7rem;
+    line-height: 1.5;
+  }
+
+  .agenda-controles {
+    gap: 8px;
+  }
+
+  .agenda-controles .segmentado {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .agenda-controles .segmentado a {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+    text-align: center;
+  }
+
+  .site-header {
+    position: relative;
+  }
+
+  .navbar {
+    justify-content: flex-start;
+    padding-block: 8px;
+  }
+
+  .wordmark {
+    font-size: 1.12rem;
+  }
+
+  .wordmark-logo {
+    width: 40px;
+  }
+
+  .faixa-linha {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    font-size: .72rem;
+  }
+
+  .rodape {
+    padding-top: 28px;
+    padding-bottom: 30px;
+    gap: 22px;
+  }
+
+  .site-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .site-nav a {
+    font-size: clamp(.55rem, 2.2vw, .64rem);
+  }
+
+  .legis-masthead {
+    padding: 22px 16px;
+  }
+
+  .legis-masthead h1 {
+    font-size: clamp(2.35rem, 11vw, 3.6rem);
+    overflow-wrap: normal;
+  }
+
+  .legis-question {
+    grid-template-columns: 26px minmax(0, 1fr);
+  }
+
+  .legis-question p {
+    font-size: .84rem;
+  }
+
+  .legis-impact-callout {
+    padding: 20px 16px;
+  }
+
+  .quem-decide-teia {
+    margin-inline: -14px;
+    width: calc(100% + 28px);
+  }
+
+  .quem-decide-painel {
+    padding: 16px;
+  }
+
+  .painel-ligacoes li {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .mapa-svg {
+    max-height: none;
+  }
+
+  .busca,
+  .busca-campo {
+    width: 100%;
+    max-width: none;
+  }
+
+  .busca .btn {
+    width: 100%;
+  }
+
+  .paginacao {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .container {
+    padding-inline: 12px;
+  }
+
+  .card {
+    padding: 13px;
+  }
+
+  .site-nav {
+    left: 6px;
+    right: 6px;
+    padding: 5px;
+    gap: 1px;
+  }
+
+  .site-nav a {
+    font-size: .54rem;
+  }
+
+  .calendario-celula {
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evento,
+  .calendario-celula {
+    transition: none;
+  }
+}
