@@ -10,15 +10,14 @@ import { extrairArquivoZip } from "./tse-zip";
 
 /**
  * Prefeitos, vices e vereadores eleitos em 2024 (mandato 2025–2028), a partir do
- * arquivo aberto de candidaturas do TSE. O ZIP original fica em cache por alguns
- * minutos para evitar novos downloads; a extração e a leitura do CSV são feitas
+ * arquivo aberto de candidaturas do TSE. O ZIP original fica em cache por 20 horas para evitar novos downloads; a extração e a leitura do CSV são feitas
  * em fluxo, sem criar cópias completas do conteúdo descompactado.
  */
 
 const URL_2024 = "https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2024.zip";
 export const FONTE_MUNICIPAL = "https://dadosabertos.tse.jus.br/dataset/candidatos-2024";
-const CACHE_SECONDS = 60 * 60 * 24 * 7;
-const PACOTE_EM_MEMORIA_MS = 10 * 60 * 1000;
+const CACHE_SECONDS = 60 * 60 * 20;
+const PACOTE_EM_MEMORIA_MS = 20 * 60 * 60 * 1000;
 const TAMANHO_BLOCO_ZIP = 256 * 1024;
 
 const SIGLAS: Record<string, string> = {
