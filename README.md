@@ -1,8 +1,7 @@
-# King's Legis e King's Radar
+# King's Legis
 
-Portal da King's Newsletter que mostra o que o Legislativo, o Diário Oficial da União e os
-tribunais fizeram, com a fonte oficial em cada item. Servido em
-`kingsnewsletter.com/legis` e `kingsnewsletter.com/radar`.
+Portal da King's Newsletter que acompanha o Legislativo, com proposições, tramitação, votações e dados oficiais.
+Servido em `kingsnewsletter.com/legis`; o resumo de atos do Diário Oficial e dos tribunais permanece na página inicial.
 
 Desenho completo do projeto (escopo, fontes, modelo de dados, jobs, fases e decisões em
 aberto): [King's Legis e King's Radar — Desenho do projeto](https://claude.ai/artifact/FCJUx6Q2dH8PK1gAUyqPYz).
@@ -17,7 +16,7 @@ MongoDB kings_newsletter: legis_items · legis_events · radar_items
             │  só leitura
             ▼
 este portal (Next.js na Vercel, cache na CDN)
-            │  rewrite de /legis e /radar no vercel.json da newsletter
+            │  rewrite de /legis no vercel.json da newsletter
             ▼
 kingsnewsletter.com/legis e /radar
 ```
@@ -65,9 +64,8 @@ exemplo (fictícios, nunca em produção), ponha `LEGIS_EXEMPLOS=1` no `.env.loc
 ## Publicação
 
 1. Criar o projeto `kings-legis` na Vercel apontando para este repositório.
-2. No `vercel.json` da newsletter, adicionar os rewrites de `/legis`, `/legis/:path*`,
-   `/radar` e `/radar/:path*` para `https://kings-legis.vercel.app`, como já existe para
-   `/sports` e `/economy`.
+2. No `vercel.json` da newsletter, manter os rewrites de `/legis` e `/legis/:path*`
+   para `https://kings-legis.vercel.app`, como já existe para `/sports` e `/economy`.
 3. No `robots.txt` da newsletter, apontar para `/legis/sitemap.xml`.
 4. Configurar `CRON_SECRET` (valor aleatório longo) no projeto da Vercel e no kings-worker.
 5. No agendador do kings-worker, chamar o aquecimento dos caches com
