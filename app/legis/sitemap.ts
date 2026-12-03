@@ -21,7 +21,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/legis/ranking",
     "/legis/agenda",
     "/legis/como-atualizamos",
-    "/radar",
   ];
   const fixas: MetadataRoute.Sitemap = paginas.map((path) => ({
     url: absoluteUrl(path),
