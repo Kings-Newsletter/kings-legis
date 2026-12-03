@@ -17,8 +17,6 @@ const navIcons = {
     "M4 19V5M4 19h17M8 15v-4M13 15V8M18 15V5",
   "/legis/agenda":
     "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2z",
-  "/radar":
-    "M12 2v2M12 20v2M2 12h2M20 12h2M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z",
 } satisfies Record<(typeof nav)[number]["href"], string>;
 
 export function SiteNavigation() {

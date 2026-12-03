@@ -9,7 +9,6 @@ export const site = {
   logo: "/brand/logo-kings-legis.png",
   brandMark: "/brand/icon-kings-legis.png",
   icon: "/favicon.png",
-  radarName: "King's Radar",
   tagline: "O que o Congresso, o Diário Oficial e os tribunais fizeram",
   description:
     "Proposições, tramitação, votações e atos oficiais do país, com a fonte oficial em cada item.",
@@ -27,7 +26,6 @@ export const nav = [
   { href: "/legis/representantes", label: "Pessoas" },
   { href: "/legis/ranking", label: "Ranking" },
   { href: "/legis/agenda", label: "Agenda" },
-  { href: "/radar", label: "Radar" },
 ] as const;
 
 /** Monta URL absoluta a partir de um caminho interno (ex.: "/legis/agenda"). */

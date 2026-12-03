@@ -1,22 +1,24 @@
 import "server-only";
 
-import { unzipSync } from "fflate";
+import { parse } from "csv-parse";
+import { Readable } from "node:stream";
 import { unstable_cache } from "next/cache";
 
 import { CARGOS_MUNICIPAIS, type GrupoMunicipal, type LinhaMunicipal } from "./municipais";
 import { nomeProprio, UFS } from "./tse";
+import { extrairArquivoZip } from "./tse-zip";
 
 /**
  * Prefeitos, vices e vereadores eleitos em 2024 (mandato 2025–2028), a partir do
- * arquivo aberto de candidaturas do TSE. O pacote tem ~80 MB: fica em memória por
- * alguns minutos para que as UFs pedidas em sequência não o baixem de novo, e cada
- * UF é lida sozinha do zip para não descompactar o país inteiro de uma vez.
+ * arquivo aberto de candidaturas do TSE. O ZIP original fica em cache por 20 horas para evitar novos downloads; a extração e a leitura do CSV são feitas
+ * em fluxo, sem criar cópias completas do conteúdo descompactado.
  */
 
 const URL_2024 = "https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2024.zip";
 export const FONTE_MUNICIPAL = "https://dadosabertos.tse.jus.br/dataset/candidatos-2024";
-const CACHE_SECONDS = 60 * 60 * 24 * 7;
-const PACOTE_EM_MEMORIA_MS = 10 * 60 * 1000;
+const CACHE_SECONDS = 60 * 60 * 20;
+const PACOTE_EM_MEMORIA_MS = 20 * 60 * 60 * 1000;
+const TAMANHO_BLOCO_ZIP = 256 * 1024;
 
 const SIGLAS: Record<string, string> = {
   "PC do B": "PCdoB",
@@ -51,76 +53,91 @@ function baixarPacote(): Promise<Uint8Array> {
   return promessa;
 }
 
-/** Campos de uma linha do TSE: `"a";"b";"c"`, com aspas duplicadas para escapar. */
-function campos(linha: string): string[] {
-  const saida: string[] = [];
-  let atual = "";
-  let aspas = false;
-  for (let i = 0; i < linha.length; i++) {
-    const c = linha[i];
-    if (aspas) {
-      if (c === '"') {
-        if (linha[i + 1] === '"') {
-          atual += '"';
-          i++;
-        } else aspas = false;
-      } else atual += c;
-    } else if (c === '"') aspas = true;
-    else if (c === ";") {
-      saida.push(atual);
-      atual = "";
-    } else atual += c;
+async function* blocosDoPacote(zip: Uint8Array): AsyncGenerator<Uint8Array> {
+  for (let inicio = 0; inicio < zip.length; inicio += TAMANHO_BLOCO_ZIP) {
+    yield zip.subarray(inicio, inicio + TAMANHO_BLOCO_ZIP);
   }
-  saida.push(atual);
-  return saida;
 }
 
 async function carregarUf(uf: string): Promise<LinhaMunicipal[]> {
   const zip = await baixarPacote();
   const nomeArquivo = `consulta_cand_2024_${uf}.csv`;
-  const arquivo = unzipSync(zip, { filter: (f) => f.name === nomeArquivo })[nomeArquivo];
-  if (!arquivo) throw new Error(`O arquivo ${nomeArquivo} não existe no pacote de candidatos do TSE.`);
+  const parser = parse({
+    bom: true,
+    delimiter: ";",
+    encoding: "latin1",
+    skip_empty_lines: true,
+    trim: true,
+  });
+  const origem = Readable.from(
+    extrairArquivoZip(blocosDoPacote(zip), nomeArquivo),
+    { objectMode: false },
+  );
+  origem.on("error", (erro) => parser.destroy(erro));
+  origem.pipe(parser);
 
-  const texto = new TextDecoder("latin1").decode(arquivo);
-  const linhas = texto.split(/\r?\n/);
-  const cabecalho = campos(linhas[0] ?? "").map((c) => c.replace(/^﻿/, ""));
-  const col = (nome: string) => {
-    const i = cabecalho.indexOf(nome);
-    if (i < 0) throw new Error(`O CSV do TSE de 2024 não tem a coluna ${nome}.`);
-    return i;
-  };
-  const iAno = col("ANO_ELEICAO");
-  const iUe = col("SG_UE");
-  const iMunicipio = col("NM_UE");
-  const iCargo = col("DS_CARGO");
-  const iSq = col("SQ_CANDIDATO");
-  const iUrna = col("NM_URNA_CANDIDATO");
-  const iPartido = col("SG_PARTIDO");
-  const iSituacao = col("DS_SIT_TOT_TURNO");
+  let indices: {
+    ano: number;
+    ue: number;
+    municipio: number;
+    cargo: number;
+    candidato: number;
+    urna: number;
+    partido: number;
+    situacao: number;
+  } | null = null;
 
   const pessoas = new Map<string, LinhaMunicipal>();
-  for (let n = 1; n < linhas.length; n++) {
-    const linha = linhas[n]!;
-    // Corte barato antes de separar os campos: só eleitos interessam.
-    if (!linha.includes('"ELEITO')) continue;
-    const c = campos(linha);
-    const cargo = INDICE_CARGO[c[iCargo] ?? ""];
-    if (cargo === undefined || c[iAno] !== "2024" || !(c[iSituacao] ?? "").startsWith("ELEITO")) continue;
-    const sq = c[iSq] ?? "";
-    const ue = c[iUe] ?? "";
-    const nome = (c[iUrna] ?? "").trim();
-    if (!/^\d+$/.test(sq) || !/^\d+$/.test(ue) || !nome) continue;
-    const sigla = (c[iPartido] ?? "").trim();
-    pessoas.set(sq, [
-      sq,
-      ue,
-      nomeProprio(nome),
-      sigla ? (SIGLAS[sigla] ?? SIGLAS[sigla.toUpperCase()] ?? sigla) : "—",
-      nomeProprio((c[iMunicipio] ?? "").trim()),
-      uf,
-      cargo,
-    ]);
+
+  try {
+    for await (const registro of parser as AsyncIterable<string[]>) {
+      const c = registro;
+      if (!indices) {
+        const cabecalho = c.map((campo) => campo.replace(/^\uFEFF/, ""));
+        const col = (nome: string) => {
+          const indice = cabecalho.indexOf(nome);
+          if (indice < 0) throw new Error(`O CSV do TSE de 2024 não tem a coluna ${nome}.`);
+          return indice;
+        };
+        indices = {
+          ano: col("ANO_ELEICAO"),
+          ue: col("SG_UE"),
+          municipio: col("NM_UE"),
+          cargo: col("DS_CARGO"),
+          candidato: col("SQ_CANDIDATO"),
+          urna: col("NM_URNA_CANDIDATO"),
+          partido: col("SG_PARTIDO"),
+          situacao: col("DS_SIT_TOT_TURNO"),
+        };
+        continue;
+      }
+
+      const cargo = INDICE_CARGO[c[indices.cargo] ?? ""];
+      if (cargo === undefined || c[indices.ano] !== "2024" || !(c[indices.situacao] ?? "").startsWith("ELEITO")) {
+        continue;
+      }
+
+      const sq = c[indices.candidato] ?? "";
+      const ue = c[indices.ue] ?? "";
+      const nome = (c[indices.urna] ?? "").trim();
+      if (!/^\d+$/.test(sq) || !/^\d+$/.test(ue) || !nome) continue;
+
+      const sigla = (c[indices.partido] ?? "").trim();
+      pessoas.set(sq, [
+        sq,
+        ue,
+        nomeProprio(nome),
+        sigla ? (SIGLAS[sigla] ?? SIGLAS[sigla.toUpperCase()] ?? sigla) : "—",
+        nomeProprio((c[indices.municipio] ?? "").trim()),
+        uf,
+        cargo,
+      ]);
+    }
+  } finally {
+    origem.destroy();
   }
+
+  if (!indices) throw new Error(`O CSV do TSE de 2024 em ${uf} não contém cabeçalho.`);
   if (pessoas.size === 0) throw new Error(`O TSE não publicou eleitos municipais de 2024 em ${uf}.`);
   return [...pessoas.values()].sort((a, b) => a[2].localeCompare(b[2], "pt-BR") || a[4].localeCompare(b[4], "pt-BR"));
 }
@@ -132,17 +149,16 @@ const obterGrupo = unstable_cache(
     const linhas = await carregarUf(uf);
     return linhas.filter((l) => (grupo === "vereadores" ? l[6] === vereador : l[6] !== vereador));
   },
-  ["tse-municipais-2024-v1"],
+  ["tse-municipais-2024-v2"],
   { revalidate: CACHE_SECONDS },
 );
 
 export const UFS_MUNICIPAIS = UFS.filter((uf) => uf !== "DF");
 
-/** Prefeituras ou câmaras de uma UF; "BR" junta as do país inteiro, UF por UF (cada uma no seu cache). */
+/** Prefeituras ou câmaras de uma UF; "BR" junta as do país inteiro (uma UF por vez). */
 export async function buscarMunicipais(uf: string, grupo: GrupoMunicipal): Promise<LinhaMunicipal[]> {
   if (uf !== "BR") return obterGrupo(uf, grupo);
   const partes: LinhaMunicipal[][] = [];
-  // Em sequência: cada UF descompacta o seu CSV, e várias ao mesmo tempo estouram a memória.
   for (const sigla of UFS_MUNICIPAIS) partes.push(await obterGrupo(sigla, grupo));
   return partes.flat().sort((a, b) => a[2].localeCompare(b[2], "pt-BR") || a[5].localeCompare(b[5]));
 }

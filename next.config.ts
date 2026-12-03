@@ -1,12 +1,12 @@
 import type { NextConfig } from "next";
 
 /**
- * O portal é servido em https://kingsnewsletter.com/legis e /radar.
- * A newsletter faz rewrite dos dois prefixos para este projeto, então não há
- * basePath: as rotas já nascem em app/legis e app/radar.
+ * O portal é servido em https://kingsnewsletter.com/legis.
+ * A newsletter faz rewrite do prefixo para este projeto, então não há
+ * basePath: as rotas já nascem em app/legis.
  */
 const nextConfig: NextConfig = {
-  // Sirve os assets do Next.js diretamente deste projeto, mesmo quando o HTML
+  // Serve os assets do Next.js diretamente deste projeto, mesmo quando o HTML
   // é acessado pelo rewrite /legis no domínio principal.
   assetPrefix: "https://kings-legis.vercel.app",
   reactStrictMode: true,
@@ -31,11 +31,9 @@ const nextConfig: NextConfig = {
       },
     ];
     return [
-      // Início, agenda e feed do Radar mudam ao longo do dia.
+      // Início, agenda e resumo de atos oficiais mudam ao longo do dia.
       { source: "/legis", headers: cdn(300) },
       { source: "/legis/:path*", headers: cdn(300) },
-      { source: "/radar", headers: cdn(300) },
-      { source: "/radar/:path*", headers: cdn(300) },
       // O aquecimento (chamado pelo kings-worker) precisa rodar sempre: nunca vem do cache da CDN.
       { source: "/legis/api/aquecer", headers: [{ key: "Vercel-CDN-Cache-Control", value: "no-store" }] },
       {
