@@ -8,8 +8,6 @@ import { ItemProposicao } from "@/components/proposicoes/item-proposicao";
 import { buscarComposicao } from "@/lib/composicao";
 import { hojeBrasilia, proximasSessoes } from "@/lib/legis/agenda";
 import { avancosDaSemana } from "@/lib/legis/proposicoes";
-import { CATEGORIAS_DOU, ultimaEdicaoDou } from "@/lib/radar/dou";
-import { TRIBUNAIS, noticiasDosTribunais, type Tribunal } from "@/lib/radar/tribunais";
 import { absoluteUrl } from "@/lib/site";
 
 /** "Avançaram esta semana" vem direto da Câmara e do Senado; a página é refeita a cada 5 minutos. */
@@ -24,20 +22,14 @@ export const metadata: Metadata = {
 
 const etapas = ["Apresentada", "Comissões", "Plenário · 1ª Casa", "2ª Casa", "Sanção", "Lei"];
 
-const DATA_DOU = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
-const DATA_NOTICIA = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
-/** Tribunais que aparecem na home (os outros estão no Radar). */
-const TRIBUNAIS_HOME: Tribunal[] = ["stf", "tse"];
 
 export default async function LegisHome() {
   const hoje = hojeBrasilia();
-  const [avancos, composicao, agendaCamara, agendaSenado, edicao, noticias] = await Promise.all([
+  const [avancos, composicao, agendaCamara, agendaSenado] = await Promise.all([
     avancosDaSemana(5),
     buscarComposicao(),
     proximasSessoes("camara"),
     proximasSessoes("senado"),
-    ultimaEdicaoDou(hoje, hoje).catch(() => null),
-    noticiasDosTribunais(3),
   ]);
   // Destaques do DOU na ordem de importância (emendas, leis, MPs, decretos...).
   const destaquesDou = edicao
@@ -127,55 +119,7 @@ export default async function LegisHome() {
 
       <MapaLazy />
 
-      <section aria-labelledby="atos-oficiais-titulo" className="radar">
-        <div className="card-head">
-          <h2 id="atos-oficiais-titulo">Atos oficiais e tribunais</h2>
-        </div>
-        <div className="radar-cards">
-          <article className="card">
-            <p className="eyebrow">
-              Diário Oficial da União{edicao ? ` · ${DATA_DOU.format(new Date(`${edicao.data}T12:00:00Z`))}` : ""}
-            </p>
-            {!edicao ? (
-              <p className="muted">O site da Imprensa Nacional não respondeu agora.</p>
-            ) : destaquesDou.length ? (
-              <ul className="radar-atos">
-                {destaquesDou.slice(0, 4).map((a) => (
-                  <li key={a.id} className="radar-ato">
-                    <a href={a.url} target="_blank" rel="noopener noreferrer" className="radar-ato-titulo">
-                      {a.titulo}
-                    </a>
-                    {a.resumo && <p className="muted small">{a.resumo.length > 140 ? `${a.resumo.slice(0, 139).trimEnd()}…` : a.resumo}</p>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="radar-texto">
-                Nenhuma lei, decreto ou medida provisória nesta edição; {edicao.atos.length} outros atos na Seção 1.
-              </p>
-            )}
-          </article>
-          {TRIBUNAIS_HOME.map((t) => (
-            <article key={t} className="card">
-              <p className="eyebrow">{TRIBUNAIS[t].sigla}</p>
-              {noticias.falhas.includes(t) || !noticias.porTribunal[t].length ? (
-                <p className="muted">O canal de notícias do {TRIBUNAIS[t].sigla} não respondeu agora.</p>
-              ) : (
-                <ul className="radar-atos">
-                  {noticias.porTribunal[t].map((n) => (
-                    <li key={n.url} className="radar-ato">
-                      <a href={n.url} target="_blank" rel="noopener noreferrer" className="radar-ato-titulo">
-                        {n.titulo}
-                      </a>
-                      {n.data && <p className="muted small">{DATA_NOTICIA.format(new Date(n.data))}</p>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </article>
-          ))}
-        </div>
-      </section>
+
     </div>
   );
 }
