@@ -7,8 +7,10 @@ import type { NextConfig } from "next";
  */
 const nextConfig: NextConfig = {
   // Serve os assets do Next.js diretamente deste projeto, mesmo quando o HTML
-  // é acessado pelo rewrite /legis no domínio principal.
-  assetPrefix: "https://kings-legis.vercel.app",
+  // é acessado pelo rewrite /legis no domínio principal. Só em produção: os
+  // previews e o ambiente local servem os próprios assets, que ainda não
+  // existem no domínio de produção.
+  assetPrefix: process.env.VERCEL_ENV === "production" ? "https://kings-legis.vercel.app" : undefined,
   reactStrictMode: true,
   poweredByHeader: false,
   async redirects() {
