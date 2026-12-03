@@ -8,7 +8,7 @@ import type { Cargo, Parlamentar } from "./parlamentares";
 import { ELEICAO_2022, ELEICAO_2026, nomeProprio, UFS } from "./tse";
 import { extrairArquivoZip, lerCorpoResposta } from "./tse-zip";
 
-const CACHE_SECONDS = 60 * 60 * 24;
+const CACHE_SECONDS = 60 * 60 * 20;
 const ARQUIVOS_CANDIDATOS = {
   2022: {
     eleicao: ELEICAO_2022,
