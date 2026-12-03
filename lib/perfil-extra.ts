@@ -27,6 +27,8 @@ export interface Remuneracao {
   subsidio: number;
   vigencia: string;
   base: Link;
+  estimativa?: string;
+  historico?: RemuneracaoAno[];
   /** Valor efetivamente pago no último mês publicado, com os descontos quando a casa informa. */
   pagoNoMes: {
     referencia: string;
@@ -43,6 +45,94 @@ export interface Remuneracao {
   recursos: { rotulo: string; valor: number }[];
   anoRecursos: number | null;
   nota: string;
+}
+
+export interface RemuneracaoAno {
+  ano: number;
+  meses: number;
+  valorMensalMedio: number;
+  totalCalculado: number;
+}
+
+interface EtapaSubsidio {
+  ano: number;
+  mes: number;
+  valor: number;
+}
+
+// Escalonamento do Decreto Legislativo nº 172/2022, aplicado ao teto estadual de 75%.
+const ESCALA_SUBSIDIO_FEDERAL: EtapaSubsidio[] = [
+  { ano: 2023, mes: 1, valor: 39293.32 },
+  { ano: 2023, mes: 4, valor: 41650.92 },
+  { ano: 2024, mes: 2, valor: 44008.52 },
+  { ano: 2025, mes: 2, valor: 46366.19 },
+];
+
+const ESCALA_SUBSIDIO_ALEAC: EtapaSubsidio[] = [
+  { ano: 2023, mes: 1, valor: 29469.99 },
+  { ano: 2023, mes: 4, valor: 30943.54 },
+  { ano: 2024, mes: 2, valor: 31948.49 },
+  { ano: 2025, mes: 2, valor: 33448.49 },
+  { ano: 2026, mes: 2, valor: 34774.64 },
+];
+
+function historicoSubsidioPorVigencias(
+  anoInicio: number,
+  escala: EtapaSubsidio[],
+  mesInicio: number,
+  agora = new Date(),
+): { mensalAtual: number; vigencia: string; anos: RemuneracaoAno[] } {
+  const etapaVigente = (ano: number, mes: number) => {
+    let vigente = escala[0]!;
+    for (const etapa of escala) {
+      if (ano > etapa.ano || (ano === etapa.ano && mes >= etapa.mes)) vigente = etapa;
+    }
+    return vigente;
+  };
+  const etapaAtual = etapaVigente(agora.getFullYear(), agora.getMonth() + 1);
+  const anos: RemuneracaoAno[] = [];
+  const anoAtual = agora.getFullYear();
+  for (let ano = Math.max(anoInicio, escala[0]!.ano); ano <= anoAtual; ano++) {
+    const primeiroMes = ano === anoInicio ? mesInicio : 1;
+    const ultimoMes = ano === anoAtual ? agora.getMonth() : 12;
+    const meses = Math.max(0, ultimoMes - primeiroMes + 1);
+    if (!meses) continue;
+
+    let totalCalculado = 0;
+    for (let mes = primeiroMes; mes <= ultimoMes; mes++) totalCalculado += etapaVigente(ano, mes).valor;
+    anos.push({
+      ano,
+      meses,
+      valorMensalMedio: Math.round((totalCalculado / meses) * 100) / 100,
+      totalCalculado: Math.round(totalCalculado * 100) / 100,
+    });
+  }
+  return {
+    mensalAtual: etapaAtual.valor,
+    vigencia: `01/${String(etapaAtual.mes).padStart(2, "0")}/${etapaAtual.ano}`,
+    anos,
+  };
+}
+
+export function historicoSubsidioMandato(
+  anoInicio: number,
+  percentual = 1,
+  mesInicio = 2,
+  agora = new Date(),
+): { mensalAtual: number; vigencia: string; anos: RemuneracaoAno[] } {
+  const escala = ESCALA_SUBSIDIO_FEDERAL.map((etapa) => ({
+    ...etapa,
+    valor: Math.round(etapa.valor * percentual * 100) / 100,
+  }));
+  return historicoSubsidioPorVigencias(anoInicio, escala, mesInicio, agora);
+}
+
+export function historicoSubsidioAleacMandato(
+  anoInicio: number,
+  mesInicio = 2,
+  agora = new Date(),
+): { mensalAtual: number; vigencia: string; anos: RemuneracaoAno[] } {
+  return historicoSubsidioPorVigencias(anoInicio, ESCALA_SUBSIDIO_ALEAC, mesInicio, agora);
 }
 
 export interface PessoaGabinete {

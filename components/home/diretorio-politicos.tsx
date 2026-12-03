@@ -29,6 +29,14 @@ function inicial(nome: string) {
   return LETRAS.includes(l) ? l : "#";
 }
 
+function periodoMandato(pessoa: Parlamentar) {
+  if (pessoa.anoEleicao === undefined) return "";
+  if (pessoa.anoInicioMandato === undefined || pessoa.anoFimMandato === undefined) {
+    return ` · eleito em ${pessoa.anoEleicao}`;
+  }
+  return ` · eleito em ${pessoa.anoEleicao}, mandato ${pessoa.anoInicioMandato}–${pessoa.anoFimMandato}`;
+}
+
 interface Props {
   lugar: string;
   pessoas: Parlamentar[];
@@ -46,25 +54,26 @@ export function DiretorioPoliticos({ lugar, pessoas, nota }: Props) {
   const [partido, setPartido] = useState("todos");
   const lista = useRef<HTMLDivElement>(null);
 
-  const grupos = GRUPOS.map((g) => ({ ...g, n: pessoas.filter((p) => g.cargos.includes(p.cargo)).length })).filter(
+  const pessoasUnicas = useMemo(() => [...new Map(pessoas.map((pessoa) => [pessoa.id, pessoa])).values()], [pessoas]);
+  const grupos = GRUPOS.map((g) => ({ ...g, n: pessoasUnicas.filter((p) => g.cargos.includes(p.cargo)).length })).filter(
     (g) => g.n > 0,
   );
   const grupoAtivo = grupos.find((g) => g.id === grupo);
 
   const partidos = useMemo(() => {
     const conta = new Map<string, number>();
-    for (const p of pessoas) conta.set(p.partido, (conta.get(p.partido) ?? 0) + 1);
+    for (const p of pessoasUnicas) conta.set(p.partido, (conta.get(p.partido) ?? 0) + 1);
     return [...conta.entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
-  }, [pessoas]);
+  }, [pessoasUnicas]);
 
   const filtradas = useMemo(() => {
     const termo = semAcento(busca.trim());
-    return pessoas
+    return pessoasUnicas
       .filter((p) => !grupoAtivo || grupoAtivo.cargos.includes(p.cargo))
       .filter((p) => partido === "todos" || p.partido === partido)
       .filter((p) => !termo || semAcento(p.nome).includes(termo))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }, [pessoas, grupoAtivo, partido, busca]);
+  }, [pessoasUnicas, grupoAtivo, partido, busca]);
 
   const porLetra = useMemo(() => {
     const mapa = new Map<string, Parlamentar[]>();
@@ -81,7 +90,7 @@ export function DiretorioPoliticos({ lugar, pessoas, nota }: Props) {
     if (caixa && alvo) caixa.scrollTo({ top: alvo.offsetTop - caixa.offsetTop, behavior: "smooth" });
   };
 
-  if (!pessoas.length) return null;
+  if (!pessoasUnicas.length) return null;
 
   return (
     <section className="lugar-bloco" aria-label={`Todos os eleitos: ${lugar}`}>
@@ -110,7 +119,7 @@ export function DiretorioPoliticos({ lugar, pessoas, nota }: Props) {
         <ul className="diretorio-cargos" aria-label="Filtrar por cargo">
           <li>
             <button type="button" aria-pressed={!grupoAtivo} onClick={() => setGrupo("todos")}>
-              Todos os cargos <span>{pessoas.length}</span>
+              Todos os cargos <span>{pessoasUnicas.length}</span>
             </button>
           </li>
           {grupos.map((g) => (
@@ -123,7 +132,7 @@ export function DiretorioPoliticos({ lugar, pessoas, nota }: Props) {
         </ul>
 
         <div className="diretorio-linha">
-          <SeletorPartido valor={partido} partidos={partidos} total={pessoas.length} aoEscolher={setPartido} />
+          <SeletorPartido valor={partido} partidos={partidos} total={pessoasUnicas.length} aoEscolher={setPartido} />
           <p className="diretorio-conta" aria-live="polite">
             <strong>{filtradas.length}</strong> {filtradas.length === 1 ? "pessoa" : "pessoas"}, de A a Z
           </p>
@@ -171,7 +180,7 @@ function Pessoa({ p }: { p: Parlamentar }) {
       <img src={p.foto} alt="" loading="lazy" width={72} height={72} />
       <span className="pessoa-nome">{p.nome}</span>
       <span className="pessoa-cargo">
-        {p.cargo} · {p.uf}
+        {p.cargo} · {p.uf}{periodoMandato(p)}
       </span>
       <span className="pessoa-partido">
         <i style={{ background: COR_PARTIDO[p.partido] ?? "#9aa5b1" }} aria-hidden="true" />
@@ -200,7 +209,7 @@ export function QuemGoverna({ titulo, pessoas, nota }: { titulo: string; pessoas
               <img src={p.foto} alt="" loading="lazy" />
               <span className="pessoa-nome">{p.nome}</span>
               <span className="pessoa-cargo">
-                {p.cargo} · {p.partido}
+                {p.cargo} · {p.partido}{periodoMandato(p)}
               </span>
             </button>
           </li>

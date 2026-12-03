@@ -14,6 +14,8 @@ interface Props {
   rotulo: string;
   opcoes: Opcao[];
   valorInicial?: string;
+  valor?: string;
+  aoEscolher?: (valor: string) => void;
   /** Mostra uma busca no topo da lista quando há muitas opções. */
   busca?: boolean;
 }
@@ -25,9 +27,18 @@ const normalizar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toL
  * opções). O valor vai num input escondido, então o formulário GET continua igual.
  * Teclado: setas, Home/End, Enter, Esc e digitar para buscar.
  */
-export function Escolha({ nome, rotulo, opcoes, valorInicial = "", busca }: Props) {
+export function Escolha({
+  nome,
+  rotulo,
+  opcoes,
+  valorInicial = "",
+  valor: valorControlado,
+  aoEscolher,
+  busca,
+}: Props) {
   const id = useId();
-  const [valor, setValor] = useState(valorInicial);
+  const [valorLocal, setValorLocal] = useState(valorInicial);
+  const valor = valorControlado ?? valorLocal;
   const [aberto, setAberto] = useState(false);
   // Perto da borda direita da tela, o painel abre alinhado à direita do campo.
   const [aDireita, setADireita] = useState(false);
@@ -75,7 +86,8 @@ export function Escolha({ nome, rotulo, opcoes, valorInicial = "", busca }: Prop
   }
 
   function escolher(o: Opcao) {
-    setValor(o.valor);
+    if (aoEscolher) aoEscolher(o.valor);
+    else setValorLocal(o.valor);
     setAberto(false);
     botao.current?.focus();
   }
