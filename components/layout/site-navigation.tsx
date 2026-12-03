@@ -11,6 +11,10 @@ const navIcons = {
     "M8 3H5v18h14V3h-3M9 3h6v4H9zM8 11h8M8 15h8M8 19h5",
   "/legis/partidos":
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  "/legis/representantes":
+    "M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01M9 14h.01M15 14h.01M10 21v-3h4v3",
+  "/legis/ranking":
+    "M4 19V5M4 19h17M8 15v-4M13 15V8M18 15V5",
   "/legis/agenda":
     "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2z",
   "/radar":

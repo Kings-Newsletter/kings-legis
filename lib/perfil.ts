@@ -7,6 +7,8 @@ import {
   candidaturaTse,
   contasCampanhaTse,
   emendasDoParlamentar,
+  historicoSubsidioAleacMandato,
+  historicoSubsidioMandato,
   gabineteCamara,
   gabineteSenado,
   remuneracaoCamara,
@@ -16,7 +18,10 @@ import {
   type Gabinete,
   type Remuneracao,
 } from "./perfil-extra";
-import { nomeProprio } from "./tse";
+import type { Parlamentar } from "./parlamentares";
+import { buscarEleitos2022, buscarEleitos2026 } from "./tse-snapshot";
+import { ELEICAO_2022, ELEICAO_2026, nomeProprio } from "./tse";
+import { identificarRedeSocial, normalizarUrlPublica } from "./redes-sociais";
 
 /**
  * Ficha completa de um político, montada das fontes oficiais:
@@ -80,6 +85,14 @@ export interface Votacoes {
   porVoto: { voto: string; n: number; legenda?: string }[];
   itens: Voto[];
   nota: string;
+  coberturaParcial?: boolean;
+  presencas?: Bloco<Presencas>;
+}
+
+export interface Presencas {
+  ano: number;
+  sessoesPublicadas: number;
+  itens: { id: number; data: string; sessao: string; url: string }[];
 }
 
 export interface Projeto {
@@ -92,6 +105,7 @@ export interface Projeto {
 export interface Projetos {
   total: number | null;
   itens: Projeto[];
+  rotulo?: string;
 }
 
 export interface Bens {
@@ -136,6 +150,455 @@ export interface Perfil {
   faltando: { item: string; porque: string; onde?: Link }[];
   fontes: Link[];
   consultadoEm: string;
+}
+
+const CONSTITUICAO_BR = "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm";
+const DECRETO_SUBSIDIOS = "https://www2.camara.leg.br/legin/fed/decleg/2022/decretolegislativo-172-21-dezembro-2022-793529-publicacaooriginal-166604-pl.html";
+const ALEAC_PADRAO_REMUNERATORIO = "https://app.al.ac.leg.br/gestao-pessoas/padrao-remuneratorio";
+const ALEAC_LEI_SUBSIDIO = "https://app.al.ac.leg.br/legisla-e/legislacao/visualizar/9238";
+const ALEAC_DESPESAS = "https://app.al.ac.leg.br/financas/despesas/despesas-por-favorecido";
+const ALEAC_REGULAMENTACAO_VERBA = "https://app.al.ac.leg.br/verbas-indenizatorias/regulamentacao";
+const SAPL_ALEAC = "https://sapl.al.ac.leg.br";
+
+function cargoEstadualOuDistrital(cargo: string) {
+  const normalizado = cargo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return normalizado.includes("deputado") && (normalizado.includes("estadual") || normalizado.includes("distrital"));
+}
+
+function inicioMandatoEstadualEmCurso(
+  cargo: string,
+  anoEleicao: number,
+  resultadoAtual: string,
+  anteriores: Eleicao[],
+): number | null {
+  if (!cargoEstadualOuDistrital(cargo)) return null;
+  const normalizar = (valor: string) =>
+    valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]+/g, " ").trim();
+  const candidaturas = [
+    { ano: anoEleicao, cargo, resultado: resultadoAtual },
+    ...anteriores,
+  ];
+  const anoAtual = new Date().getFullYear();
+  return (
+    candidaturas
+      .filter(
+        (eleicao) =>
+          normalizar(eleicao.cargo) === normalizar(cargo) &&
+          eleicao.resultado.toUpperCase().startsWith("ELEITO") &&
+          eleicao.ano + 1 <= anoAtual &&
+          eleicao.ano + 5 > anoAtual,
+      )
+      .map((eleicao) => eleicao.ano + 1)
+      .sort((a, b) => b - a)[0] ?? null
+  );
+}
+
+function remuneracaoTse(cargo: string, uf: string, inicioMandato: number | null): Bloco<Remuneracao> {
+  const deputadoEstadual = cargoEstadualOuDistrital(cargo);
+  const onde = uf === "AC" && deputadoEstadual
+    ? { rotulo: "Padrão remuneratório e limite legal (ALEAC)", href: ALEAC_PADRAO_REMUNERATORIO }
+    : undefined;
+  if (uf === "AC" && deputadoEstadual && inicioMandato !== null) {
+    const subsidio = historicoSubsidioAleacMandato(inicioMandato);
+    return {
+      ok: true,
+      dados: {
+        subsidio: subsidio.mensalAtual,
+        vigencia: subsidio.vigencia,
+        base: { rotulo: "Lei Ordinária do Acre nº 4.136/2023, art. 1º", href: ALEAC_LEI_SUBSIDIO },
+        historico: subsidio.anos,
+        pagoNoMes: null,
+        beneficios: [],
+        recursos: [],
+        anoRecursos: null,
+        nota:
+          "Subsídio bruto mensal fixado em lei, com valores por vigência. Não localizamos um contracheque individual neste perfil; estes valores não comprovam o líquido efetivamente recebido.",
+      },
+    };
+  }
+  if (deputadoEstadual && inicioMandato !== null) {
+    const estimativa = historicoSubsidioMandato(inicioMandato, 0.75);
+    if (estimativa.anos.length) {
+      return {
+        ok: true,
+        dados: {
+          subsidio: estimativa.mensalAtual,
+          vigencia: estimativa.vigencia,
+          base: { rotulo: "Constituição Federal, art. 27, § 2º (teto de 75%)", href: CONSTITUICAO_BR },
+          estimativa: "Teto legal estimado, não é o valor individual efetivamente recebido.",
+          historico: estimativa.anos,
+          pagoNoMes: null,
+          beneficios: [],
+          recursos: [],
+          anoRecursos: null,
+          nota:
+            "Estimativa do limite constitucional mensal (75% do subsídio federal) por ano do mandato, não uma folha de pagamento individual. A ALEAC publica uma página de padrão remuneratório, mas não foi localizada nela a remuneração individual dos deputados.",
+        },
+      };
+    }
+  }
+  return {
+    ok: false,
+    motivo: deputadoEstadual
+      ? "Não há histórico de remuneração deste mandato disponível. O TSE informa a eleição, não o pagamento individual."
+      : "O TSE não publica a remuneração individual do cargo; ela depende da transparência da casa ou do município.",
+    ...(onde ? { onde } : {}),
+  };
+}
+
+function despesasTse(cargo: string, uf: string): Bloco<Despesas> {
+  const deputadoEstadual = cargoEstadualOuDistrital(cargo);
+  const fonteAleac = uf === "AC" && deputadoEstadual;
+  return {
+    ok: false,
+    motivo: fonteAleac
+      ? "A Resolução nº 132/2018 regulamenta reembolsos parlamentares, mas não localizamos no portal consultado uma série pública que atribua despesas a cada deputado. A busca por favorecido não identifica gastos de gabinete; indisponível não significa gasto zero."
+      : "O TSE publica gastos de campanha, não despesas individuais do mandato. Não foi identificada uma fonte oficial individualizada para este cargo.",
+    ...(fonteAleac ? { onde: { rotulo: "Despesas no portal oficial da ALEAC", href: ALEAC_DESPESAS } } : {}),
+  };
+}
+
+interface SaplPagina<T> {
+  pagination: { total_entries: number; total_pages: number };
+  results: T[];
+}
+
+interface SaplAutor {
+  id: number;
+  nome: string;
+  autor_related: { value: number; text: string };
+}
+
+interface SaplMateria {
+  __str__: string;
+  ementa: string;
+  data_apresentacao: string | null;
+  link_detail_backend: string;
+  autores: number[];
+}
+
+interface SaplVoto {
+  __str__: string;
+  voto: string;
+  data_hora: string;
+  parlamentar: number;
+}
+
+interface SaplSessao {
+  id: number;
+  __str__: string;
+  data_inicio: string;
+}
+
+interface SaplPresenca {
+  sessao_plenaria: number;
+  parlamentar: number;
+}
+
+const SAPL_ALEAC_FONTE: Link = {
+  rotulo: "SAPL da Assembleia Legislativa do Acre",
+  href: `${SAPL_ALEAC}/`,
+};
+
+function normalizarNome(valor: string) {
+  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+}
+
+async function buscarAutorAleac(nome: string) {
+  const buscaAutor = new URLSearchParams({ nome__icontains: nome, page_size: "100" });
+  const autores = await obter<SaplPagina<SaplAutor>>(
+    `${SAPL_ALEAC}/api/base/autor/?${buscaAutor.toString()}`,
+  );
+  return autores.dados.results.find((item) => normalizarNome(item.nome) === normalizarNome(nome)) ?? null;
+}
+
+async function obterTodasPaginasSapl<T>(url: string): Promise<T[]> {
+  const primeiraUrl = new URL(url);
+  primeiraUrl.searchParams.set("page_size", "100");
+  primeiraUrl.searchParams.set("page", "1");
+  const primeira = await obter<SaplPagina<T>>(primeiraUrl.toString());
+  const { total_entries: totalEntradas, total_pages: totalPaginas } = primeira.dados.pagination;
+  if (!Number.isInteger(totalEntradas) || totalEntradas < 0 || !Array.isArray(primeira.dados.results)) {
+    throw new Error("A API SAPL retornou metadados de paginação inválidos.");
+  }
+  if (totalEntradas === 0) return primeira.dados.results;
+  if (!Number.isInteger(totalPaginas) || totalPaginas < 1) {
+    throw new Error("A API SAPL não informou o total de páginas.");
+  }
+  const demaisPaginas = await Promise.all(
+    Array.from({ length: Math.max(0, totalPaginas - 1) }, async (_, indice) => {
+      const paginaUrl = new URL(primeiraUrl);
+      paginaUrl.searchParams.set("page", String(indice + 2));
+      const pagina = await obter<SaplPagina<T>>(paginaUrl.toString());
+      return pagina.dados.results;
+    }),
+  );
+  const resultados = [...primeira.dados.results, ...demaisPaginas.flat()];
+  if (resultados.length !== totalEntradas) {
+    throw new Error("A API SAPL retornou uma quantidade de registros diferente do total informado.");
+  }
+  return resultados;
+}
+
+async function projetosAleac(
+  cargo: string,
+  uf: string,
+  nome: string,
+  inicioMandato: number | null,
+): Promise<Bloco<Projetos> | null> {
+  if (uf !== "AC" || !cargoEstadualOuDistrital(cargo)) return null;
+  if (inicioMandato === null) {
+    return { ok: false, motivo: "Não foi possível delimitar o mandato atual para consultar as matérias no SAPL.", onde: SAPL_ALEAC_FONTE };
+  }
+
+  try {
+    const autor = await buscarAutorAleac(nome);
+    if (!autor) {
+      return { ok: false, motivo: "O SAPL não retornou um autor com nome correspondente para este deputado.", onde: SAPL_ALEAC_FONTE };
+    }
+
+    const hojeIso = new Date().toISOString().slice(0, 10);
+    const buscaMaterias = new URLSearchParams({
+      autores: String(autor.id),
+      data_apresentacao__gte: `${inicioMandato}-02-01`,
+      data_apresentacao__lte: hojeIso,
+      page_size: "20",
+    });
+    const materias = await obter<SaplPagina<SaplMateria>>(
+      `${SAPL_ALEAC}/api/materia/materialegislativa/?${buscaMaterias.toString()}`,
+    );
+    if (materias.dados.results.some((materia) => !materia.autores.includes(autor.id))) {
+      throw new Error("A API SAPL retornou matérias que não correspondem ao autor consultado.");
+    }
+
+    return {
+      ok: true,
+      dados: {
+        total: materias.dados.pagination.total_entries,
+        rotulo: "Matérias e proposições de autoria",
+        itens: materias.dados.results.map((materia) => ({
+          titulo: materia.__str__,
+          ementa: materia.ementa,
+          data: dataBr(materia.data_apresentacao),
+          url: `${SAPL_ALEAC}${materia.link_detail_backend}`,
+        })),
+      },
+    };
+  } catch (erro) {
+    console.error(`[perfil] Falha ao consultar matérias no SAPL da ALEAC para ${nome}.`, erro);
+    return { ok: false, motivo: "A API oficial do SAPL da ALEAC não respondeu; as matérias deste mandato não foram carregadas.", onde: SAPL_ALEAC_FONTE };
+  }
+}
+
+async function presencasAleac(parlamentar: number): Promise<Bloco<Presencas>> {
+  const ano = new Date().getFullYear();
+  const hojeIso = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Rio_Branco",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  try {
+    const buscaSessoes = new URLSearchParams({
+      data_inicio__gte: `${ano}-01-01`,
+      data_inicio__lte: hojeIso,
+    });
+    const sessoes = await obterTodasPaginasSapl<SaplSessao>(
+      `${SAPL_ALEAC}/api/sessao/sessaoplenaria/?${buscaSessoes.toString()}`,
+    );
+    if (
+      sessoes.some(
+        (sessao) =>
+          !Number.isInteger(sessao.id) ||
+          !sessao.__str__ ||
+          !sessao.data_inicio ||
+          sessao.data_inicio < `${ano}-01-01` ||
+          sessao.data_inicio > hojeIso,
+      )
+    ) {
+      throw new Error("A API SAPL retornou sessões fora do período consultado.");
+    }
+
+    if (!sessoes.length) {
+      return { ok: true, dados: { ano, sessoesPublicadas: 0, itens: [] } };
+    }
+
+    const idsSessoes = new Set(sessoes.map((sessao) => sessao.id));
+    const buscaPresencas = new URLSearchParams({
+      parlamentar: String(parlamentar),
+      sessao_plenaria__in: [...idsSessoes].join(","),
+    });
+    const presencas = await obterTodasPaginasSapl<SaplPresenca>(
+      `${SAPL_ALEAC}/api/sessao/sessaoplenariapresenca/?${buscaPresencas.toString()}`,
+    );
+    if (
+      presencas.some(
+        (presenca) =>
+          !Number.isInteger(presenca.sessao_plenaria) ||
+          !Number.isInteger(presenca.parlamentar) ||
+          presenca.parlamentar !== parlamentar || !idsSessoes.has(presenca.sessao_plenaria),
+      )
+    ) {
+      throw new Error("A API SAPL retornou presenças fora do parlamentar ou das sessões consultadas.");
+    }
+
+    const sessoesComPresenca = new Set(presencas.map((presenca) => presenca.sessao_plenaria));
+    return {
+      ok: true,
+      dados: {
+        ano,
+        sessoesPublicadas: sessoes.length,
+        itens: sessoes
+          .filter((sessao) => sessoesComPresenca.has(sessao.id))
+          .sort((a, b) => b.data_inicio.localeCompare(a.data_inicio))
+          .map((sessao) => ({
+            id: sessao.id,
+            data: sessao.data_inicio,
+            sessao: sessao.__str__,
+            url: `${SAPL_ALEAC}/sessao/${sessao.id}/presenca`,
+          })),
+      },
+    };
+  } catch (erro) {
+    console.error(`[perfil] Falha ao consultar presenças no SAPL da ALEAC para o parlamentar ${parlamentar}.`, erro);
+    return {
+      ok: false,
+      motivo: "A API oficial do SAPL da ALEAC não respondeu; os registros de presença não foram carregados.",
+      onde: SAPL_ALEAC_FONTE,
+    };
+  }
+}
+
+async function votacoesAleac(
+  cargo: string,
+  uf: string,
+  nome: string,
+  inicioMandato: number | null,
+): Promise<Bloco<Votacoes> | null> {
+  if (uf !== "AC" || !cargoEstadualOuDistrital(cargo)) return null;
+  if (inicioMandato === null) {
+    return { ok: false, motivo: "Não foi possível delimitar o mandato atual para consultar os votos no SAPL.", onde: SAPL_ALEAC_FONTE };
+  }
+
+  try {
+    const autor = await buscarAutorAleac(nome);
+    if (!autor) {
+      return { ok: false, motivo: "O SAPL não retornou um autor com nome correspondente para este deputado.", onde: SAPL_ALEAC_FONTE };
+    }
+
+    const anoAtual = new Date().getFullYear();
+    const buscaVotos = new URLSearchParams({
+      parlamentar: String(autor.autor_related.value),
+      data_hora__year__gte: String(inicioMandato),
+      data_hora__year__lte: String(anoAtual),
+      page_size: "100",
+    });
+    const votos = await obter<SaplPagina<SaplVoto>>(
+      `${SAPL_ALEAC}/api/sessao/votoparlamentar/?${buscaVotos.toString()}`,
+    );
+    if (votos.dados.results.some((voto) => voto.parlamentar !== autor.autor_related.value)) {
+      throw new Error("A API SAPL retornou votos que não correspondem ao parlamentar consultado.");
+    }
+
+    const contagem = new Map<string, number>();
+    for (const voto of votos.dados.results) contagem.set(voto.voto, (contagem.get(voto.voto) ?? 0) + 1);
+    const datas = votos.dados.results.map((voto) => voto.data_hora.slice(0, 10)).sort();
+    const total = votos.dados.pagination.total_entries;
+    const quantidadeExibida = votos.dados.results.length;
+    const periodo = datas.length ? `${dataBr(datas[0])} a ${dataBr(datas[datas.length - 1])}` : `${inicioMandato}–${anoAtual}`;
+    const presencas = await presencasAleac(autor.autor_related.value);
+
+    return {
+      ok: true,
+      dados: {
+        periodo,
+        total,
+        registrados: quantidadeExibida,
+        porVoto: [...contagem].map(([voto, n]) => ({ voto, n })),
+        itens: votos.dados.results.map((voto) => ({
+          data: voto.data_hora,
+          descricao: voto.__str__.replace(/^Votação: /, "").replace(/ - Votação: .* - Parlamentar: .*$/, ""),
+          materia: null,
+          voto: voto.voto,
+          resultado: voto.__str__.match(/ - Votação: (.+?) - Parlamentar:/)?.[1] ?? null,
+          url: null,
+        })),
+        nota:
+          "O SAPL publica apenas os lançamentos nominais individuais. Esta lista não contém todas as votações da Assembleia, portanto não permite calcular taxa de participação ou inferir ausência a partir de um voto não listado.",
+        coberturaParcial: true,
+        presencas,
+      },
+    };
+  } catch (erro) {
+    console.error(`[perfil] Falha ao consultar votações no SAPL da ALEAC para ${nome}.`, erro);
+    return { ok: false, motivo: "A API oficial do SAPL da ALEAC não respondeu; as votações nominais não foram carregadas.", onde: SAPL_ALEAC_FONTE };
+  }
+}
+
+export function perfilBasicoTse(
+  pessoa: Parlamentar,
+  motivo = "A ficha detalhada do TSE não respondeu; os dados adicionais desta candidatura não foram carregados.",
+): Perfil {
+  const ficha = pessoa.url || null;
+  const ano = pessoa.anoEleicao;
+  const mandato =
+    pessoa.anoInicioMandato !== undefined && pessoa.anoFimMandato !== undefined
+      ? `${pessoa.anoInicioMandato}–${pessoa.anoFimMandato}`
+      : null;
+  const inicioMandatoAtual =
+    pessoa.anoInicioMandato !== undefined &&
+    pessoa.anoFimMandato !== undefined &&
+    pessoa.anoInicioMandato <= new Date().getFullYear() &&
+    pessoa.anoFimMandato > new Date().getFullYear()
+      ? pessoa.anoInicioMandato
+      : null;
+  const dataset = ano ? `https://dadosabertos.tse.jus.br/dataset/candidatos-${ano}` : null;
+  return {
+    id: pessoa.id,
+    fonte: "tse",
+    nome: pessoa.nome,
+    nomeCompleto: null,
+    cargo: pessoa.cargo,
+    partido: pessoa.partido,
+    cor: COR_PARTIDO[pessoa.partido] ?? "#9aa5b1",
+    uf: pessoa.uf,
+    foto: pessoa.foto,
+    urlOficial: ficha,
+    fatos: [
+      ...(ano !== undefined ? [{ rotulo: "Eleição", valor: `${ano} · eleito` }] : []),
+      ...(mandato ? [{ rotulo: "Mandato", valor: mandato }] : []),
+    ],
+    contatos: [],
+    despesas: despesasTse(pessoa.cargo, pessoa.uf),
+    votacoes: null,
+    projetos: null,
+    bens: {
+      ok: false,
+      motivo,
+      ...(ficha ? { onde: { rotulo: "Ficha da candidatura no TSE", href: ficha } } : {}),
+    },
+    remuneracao: remuneracaoTse(pessoa.cargo, pessoa.uf, inicioMandatoAtual),
+    gabinete: null,
+    emendas: null,
+    contas: null,
+    campanha: [],
+    eleicoes:
+      ano !== undefined
+        ? [{ ano, cargo: pessoa.cargo, partido: pessoa.partido, local: pessoa.uf, resultado: "Eleito" }]
+        : [],
+    faltando: [
+      {
+        item: "Dados adicionais da candidatura",
+        porque: motivo,
+        ...(ficha ? { onde: { rotulo: "Ficha da candidatura no TSE", href: ficha } } : {}),
+      },
+    ],
+    fontes: [
+      ...(ficha ? [{ rotulo: "Ficha da candidatura no TSE", href: ficha }] : []),
+      ...(dataset ? [{ rotulo: `Dados abertos de candidatos do TSE (${ano})`, href: dataset }] : []),
+    ],
+    consultadoEm: hoje(),
+  };
 }
 
 // ------------------------------------------------------------------ util
@@ -806,12 +1269,47 @@ interface CandidatoTse {
   eleicoesAnteriores?: { nrAno: number; cargo: string; partido: string; local: string; situacaoTotalizacao: string }[];
 }
 
+async function perfilTseSnapshot(
+  ano: string,
+  eleicao: string,
+  unidade: string,
+  idCand: string,
+  chave: string,
+): Promise<Perfil | null> {
+  const numeroAno = Number(ano);
+  const eleicaoEsperada = numeroAno === 2022 ? ELEICAO_2022.id : numeroAno === 2026 ? ELEICAO_2026.id : "";
+  if (!eleicaoEsperada || eleicao !== eleicaoEsperada) return null;
+
+  const eleitos = numeroAno === 2022 ? await buscarEleitos2022() : await buscarEleitos2026();
+  const candidato = eleitos.find((pessoa) => pessoa.id === `tse-${ano}-${eleicao}-${unidade}-${idCand}`);
+  if (!candidato) return null;
+
+  const ficha = candidato.url || `https://divulgacandcontas.tse.jus.br/divulga/#/candidato/${ano}/${eleicao}/${unidade}/${idCand}`;
+  const perfil = perfilBasicoTse(
+    { ...candidato, id: chave, url: ficha },
+    "A ficha detalhada do TSE não respondeu; não foi possível carregar bens e dados adicionais desta candidatura.",
+  );
+  const [projetos, votacoes] = await Promise.all([
+    projetosAleac(candidato.cargo, candidato.uf, candidato.nome, candidato.anoInicioMandato ?? null),
+    votacoesAleac(candidato.cargo, candidato.uf, candidato.nome, candidato.anoInicioMandato ?? null),
+  ]);
+  return projetos || votacoes
+    ? {
+        ...perfil,
+        projetos: projetos ?? perfil.projetos,
+        votacoes: votacoes ?? perfil.votacoes,
+        fontes: [...perfil.fontes, SAPL_ALEAC_FONTE],
+      }
+    : perfil;
+}
+
 async function perfilTse(ano: string, eleicao: string, unidade: string, idCand: string, chave: string): Promise<Perfil | null> {
   let c: CandidatoTse;
   try {
     c = (await obter<CandidatoTse>(`${TSE}/candidatura/buscar/${ano}/${unidade}/${eleicao}/candidato/${idCand}`, UM_DIA)).dados;
-  } catch {
-    return null;
+  } catch (erro) {
+    console.error(`[perfil] Falha ao consultar a ficha detalhada do TSE para ${chave}.`, erro);
+    return perfilTseSnapshot(ano, eleicao, unidade, idCand, chave);
   }
   const partido = c.partido?.sigla ?? "—";
   const sigla = partido === "PC do B" ? "PCdoB" : partido === "UNIÃO BRASIL" ? "UNIÃO" : partido;
@@ -819,6 +1317,22 @@ async function perfilTse(ano: string, eleicao: string, unidade: string, idCand: 
   const ficha = `https://divulgacandcontas.tse.jus.br/divulga/#/candidato/${ano}/${eleicao}/${unidade}/${idCand}`;
   const bens = lista(c.bens);
   const ehMunicipal = /^\d+$/.test(unidade);
+  const eleicoes = lista(c.eleicoesAnteriores)
+    .map((e) => ({ ano: e.nrAno, cargo: e.cargo, partido: e.partido, local: nomeProprio(e.local ?? ""), resultado: e.situacaoTotalizacao }))
+    .sort((a, b) => b.ano - a.ano);
+  const inicioMandatoAtual = inicioMandatoEstadualEmCurso(
+    cargo,
+    Number(ano),
+    c.descricaoTotalizacao ?? "",
+    eleicoes,
+  );
+  const remuneracao = remuneracaoTse(cargo, unidade, inicioMandatoAtual);
+  const despesas = despesasTse(cargo, unidade);
+  const nome = nomeProprio(c.nomeUrna);
+  const [projetos, votacoes] = await Promise.all([
+    projetosAleac(cargo, unidade, nome, inicioMandatoAtual),
+    votacoesAleac(cargo, unidade, nome, inicioMandatoAtual),
+  ]);
   const contas =
     c.cargo?.codigo && c.partido?.numero && c.numero
       ? await contasCampanhaTse({
@@ -845,18 +1359,32 @@ async function perfilTse(ano: string, eleicao: string, unidade: string, idCand: 
     urlOficial: ficha,
     fatos: [
       { rotulo: "Eleição", valor: `${ano}: ${c.descricaoTotalizacao ?? "—"}` },
+      ...(inicioMandatoAtual !== null
+        ? [{ rotulo: "Mandato previsto pela eleição anterior", valor: `${inicioMandatoAtual}–${inicioMandatoAtual + 4}` }]
+        : []),
       c.dataDeNascimento && { rotulo: "Nascimento", valor: `${dataBr(c.dataDeNascimento)}${c.nomeMunicipioNascimento ? `, ${nomeProprio(c.nomeMunicipioNascimento)}${c.sgUfNascimento ? ` (${c.sgUfNascimento})` : ""}` : ""}` },
       c.grauInstrucao && { rotulo: "Escolaridade", valor: c.grauInstrucao },
       c.ocupacao && { rotulo: "Ocupação declarada", valor: c.ocupacao },
     ].filter((x): x is { rotulo: string; valor: string } => Boolean(x)),
     contatos: [
       ...lista(c.emails).map((e) => ({ rotulo: "E-mail de campanha", valor: e.toLowerCase(), href: `mailto:${e.toLowerCase()}` })),
-      ...lista(c.sites).map((s) => ({ rotulo: "Site ou rede", valor: s.replace(/^https?:\/\/(www\.)?/, ""), href: s.startsWith("http") ? s : `https://${s}` })),
+      ...lista(c.sites).flatMap((site) => {
+        const href = normalizarUrlPublica(site);
+        if (!href) return [];
+        const rede = identificarRedeSocial(href);
+        return [
+          {
+            rotulo: rede?.nome ?? "Site",
+            valor: rede?.usuario ?? new URL(href).host + new URL(href).pathname,
+            href,
+          },
+        ];
+      }),
     ],
-    despesas: null,
-    votacoes: null,
-    projetos: null,
-    remuneracao: null,
+    despesas,
+    votacoes,
+    projetos,
+    remuneracao,
     gabinete: null,
     emendas: null,
     contas,
@@ -874,21 +1402,52 @@ async function perfilTse(ano: string, eleicao: string, unidade: string, idCand: 
       c.gastoCampanha1T ? { rotulo: "Limite de gastos da campanha (1º turno)", valor: c.gastoCampanha1T } : null,
       c.gastoCampanha2T ? { rotulo: "Limite de gastos da campanha (2º turno)", valor: c.gastoCampanha2T } : null,
     ].filter((x): x is { rotulo: string; valor: number } => x !== null),
-    eleicoes: lista(c.eleicoesAnteriores)
-      .map((e) => ({ ano: e.nrAno, cargo: e.cargo, partido: e.partido, local: nomeProprio(e.local ?? ""), resultado: e.situacaoTotalizacao }))
-      .sort((a, b) => b.ano - a.ano),
+    eleicoes,
     faltando: [
       {
         item: ehMunicipal ? "Votações e presença na Câmara Municipal" : cargo.toLowerCase().includes("governador") ? "Atos e decretos do governo" : "Votações e presença na Assembleia",
-        porque: "Cada casa publica de um jeito, quando publica; ainda não coletamos.",
+        porque:
+          unidade === "AC" && cargoEstadualOuDistrital(cargo)
+            ? "O SAPL publica votos nominais e presenças em registros separados. Exibimos os registros de presença vinculados a sessões do ano corrente, mas a lista de votos é parcial e o endpoint de presença não informa ausências; não inferimos faltas nem uma taxa de participação."
+            : "Cada casa publica de um jeito, quando publica; ainda não coletamos.",
+        ...(unidade === "AC" && cargoEstadualOuDistrital(cargo) ? { onde: SAPL_ALEAC_FONTE } : {}),
       },
-      {
-        item: "Salário, verbas de gabinete e diárias",
-        porque: "Ficam no portal da transparência de cada assembleia, câmara ou governo, sem um padrão nacional.",
-      },
+      ...(!remuneracao.ok || remuneracao.dados.estimativa
+        ? [
+            {
+              item: remuneracao.ok ? "Remuneração individual efetivamente paga" : "Remuneração individual",
+              porque: remuneracao.ok ? remuneracao.dados.nota : remuneracao.motivo,
+              ...(!remuneracao.ok && remuneracao.onde ? { onde: remuneracao.onde } : {}),
+            },
+          ]
+        : []),
+      ...(!despesas.ok
+        ? [
+            {
+              item: "Despesas individuais do mandato",
+              porque: despesas.motivo,
+              ...(despesas.onde ? { onde: despesas.onde } : {}),
+            },
+          ]
+        : []),
     ],
     fontes: [
       { rotulo: "TSE: DivulgaCandContas", href: ficha },
+      ...(projetos || votacoes ? [SAPL_ALEAC_FONTE] : []),
+      ...(cargoEstadualOuDistrital(cargo)
+        ? [
+            { rotulo: "Constituição Federal, art. 27, § 2º", href: CONSTITUICAO_BR },
+            { rotulo: "Decreto Legislativo nº 172/2022 (subsídio federal)", href: DECRETO_SUBSIDIOS },
+            ...(unidade === "AC"
+              ? [
+                  { rotulo: "Padrão remuneratório da ALEAC", href: ALEAC_PADRAO_REMUNERATORIO },
+                  { rotulo: "Lei nº 4.136/2023 (subsídio dos deputados estaduais)", href: ALEAC_LEI_SUBSIDIO },
+                  { rotulo: "Despesas no portal oficial da ALEAC", href: ALEAC_DESPESAS },
+                  { rotulo: "Regulamentação da verba indenizatória", href: ALEAC_REGULAMENTACAO_VERBA },
+                ]
+              : []),
+          ]
+        : []),
     ],
     consultadoEm: hoje(),
   };

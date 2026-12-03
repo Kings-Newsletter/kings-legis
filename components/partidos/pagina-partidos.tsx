@@ -1,9 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { ArcoPartidos } from "@/components/home/arco-partidos";
-import { abrirPolitico } from "@/lib/abrir-politico";
 import { SeletorEstado } from "@/components/home/seletor-estado";
 import { useComposicao } from "@/components/composicao-contexto";
 import { COR_PARTIDO, formatarConsulta } from "@/lib/bancadas";
@@ -12,6 +12,7 @@ import { ESTADOS } from "@/lib/brasil";
 import type { Parlamentar } from "@/lib/parlamentares";
 import { PARTIDOS } from "@/lib/partidos";
 
+import { chaveSigla, slugPartido } from "@/lib/partido-slug";
 import { LogoPartido } from "./logo-partido";
 
 const PREPOSICAO_UF: Record<string, string> = {
@@ -35,14 +36,29 @@ export function PaginaPartidos() {
   const [pessoas, setPessoas] = useState<Parlamentar[] | null>(null);
   const [erro, setErro] = useState(false);
   const [uf, setUf] = useState("");
-  const [aberto, setAberto] = useState<string | null>(null);
+  const [eleitos2026, setEleitos2026] = useState<Parlamentar[] | null>(null);
 
   useEffect(() => {
     fetch("/legis/api/parlamentares")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j: { parlamentares: Parlamentar[] }) => setPessoas(j.parlamentares))
       .catch(() => setErro(true));
+    // Eleitos de 2026 (todos os cargos, inclusive assembleias): só complementam os cartões.
+    fetch("/legis/api/eleitos/2026")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j: { pessoas: Parlamentar[] }) => setEleitos2026(j.pessoas))
+      .catch(() => setEleitos2026(null));
   }, []);
+
+  const eleitosPorPartido = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const p of eleitos2026 ?? []) {
+      if (uf && p.uf !== uf) continue;
+      const chave = chaveSigla(p.partido);
+      mapa.set(chave, (mapa.get(chave) ?? 0) + 1);
+    }
+    return mapa;
+  }, [eleitos2026, uf]);
 
   const doLugar = useMemo(() => (pessoas ?? []).filter((p) => !uf || p.uf === uf), [pessoas, uf]);
   const deputados = doLugar.filter((p) => p.cargo === "Deputado(a) federal");
@@ -114,7 +130,7 @@ export function PaginaPartidos() {
       <section className="lugar-bloco" aria-labelledby="partidos-lista-titulo">
         <div className="lugar-bloco-topo">
           <h3 id="partidos-lista-titulo">Cada partido {onde}</h3>
-          <p className="muted small">Toque num partido para ver os rostos da bancada.</p>
+          <p className="muted small">Toque num partido para ver nota, história, presidentes e políticos.</p>
         </div>
         <p className="muted small">
           Logos dos sites oficiais de cada partido (o do PV vem da Câmara dos Deputados). O Cidadania
@@ -124,15 +140,13 @@ export function PaginaPartidos() {
           {bancadas.map((b) => {
             const info = PARTIDOS[b.sigla];
             const total = b.deputados.length + b.senadores.length;
-            const expandido = aberto === b.sigla;
             return (
-              <li key={b.sigla} className={`partido-card${expandido ? " partido-card-aberto" : ""}`}>
-                <button
-                  type="button"
+              <li key={b.sigla} className="partido-card">
+                <Link
                   className="partido-topo"
-                  aria-expanded={expandido}
-                  onClick={() => setAberto(expandido ? null : b.sigla)}
+                  href={`/legis/partidos/${slugPartido(b.sigla)}`}
                   style={{ borderLeftColor: b.cor }}
+                  aria-label={`${info?.nome ?? b.sigla} (${b.sigla}): ${total} parlamentares. Abrir página do partido`}
                 >
                   <span className="partido-sigla">
                     <LogoPartido sigla={b.sigla} cor={b.cor} />
@@ -152,27 +166,17 @@ export function PaginaPartidos() {
                     <span>
                       <strong>{b.senadores.length}</strong> {b.senadores.length === 1 ? "senador" : "senadores"}
                     </span>
+                    {eleitos2026 && b.sigla !== "S/Partido" && (
+                      <span className="partido-eleitos">
+                        <strong>{eleitosPorPartido.get(chaveSigla(b.sigla)) ?? 0}</strong>{" "}
+                        {eleitosPorPartido.get(chaveSigla(b.sigla)) === 1 ? "eleito" : "eleitos"} em 2026
+                      </span>
+                    )}
                   </span>
                   <span className="partido-mais" aria-hidden="true">
-                    {expandido ? "−" : "+"}
+                    →
                   </span>
-                </button>
-                {expandido && (
-                  <ul className="partido-rostos">
-                    {[...b.senadores, ...b.deputados].map((p) => (
-                      <li key={p.id}>
-                        <button type="button" onClick={() => abrirPolitico(p)} title={`${p.nome} · ${p.cargo} · ${p.uf}`}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={p.foto} alt="" loading="lazy" width={52} height={52} style={{ borderColor: b.cor }} />
-                          <span className="partido-rosto-nome">{p.nome}</span>
-                          <span className="partido-rosto-cargo">
-                            {p.cargo === "Senador(a)" ? "Senado" : "Câmara"} · {p.uf}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                </Link>
               </li>
             );
           })}

@@ -1,14 +1,27 @@
 import type { Parlamentar } from "./parlamentares";
-import { CARGOS_TSE, ELEICAO_2022, listarEleitos } from "./tse";
+import { buscarEleitos2022, buscarEleitos2026 } from "./tse-snapshot";
 
 export { UFS, nomeProprio } from "./tse";
 
 /**
- * Deputados estaduais (ou distritais, no DF) eleitos em 2022, mandato 2023–2027.
- * Ver lib/tse.ts sobre o que essa lista não cobre (suplentes, trocas de partido).
+ * Lista original de eleitos que exercem o mandato estadual vigente em 2026.
+ * Não reflete substituições ocorridas depois da eleição.
  */
 export function buscarDeputadosEstaduais(uf: string): Promise<Parlamentar[]> {
-  return uf === "DF"
-    ? listarEleitos(ELEICAO_2022, uf, CARGOS_TSE.deputadoDistrital, "Deputado(a) distrital", uf)
-    : listarEleitos(ELEICAO_2022, uf, CARGOS_TSE.deputadoEstadual, "Deputado(a) estadual", uf);
+  return buscarEleitos2022().then((pessoas) =>
+    pessoas.filter(
+      (pessoa) =>
+        pessoa.uf === uf && (pessoa.cargo === "Deputado(a) estadual" || pessoa.cargo === "Deputado(a) distrital"),
+    ),
+  );
+}
+
+/** Deputados estaduais/distritais eleitos em 2026 para o mandato iniciado em 2027. */
+export function buscarDeputadosEstaduaisEleitos2026(uf: string): Promise<Parlamentar[]> {
+  return buscarEleitos2026().then((pessoas) =>
+    pessoas.filter(
+      (pessoa) =>
+        pessoa.uf === uf && (pessoa.cargo === "Deputado(a) estadual" || pessoa.cargo === "Deputado(a) distrital"),
+    ),
+  );
 }

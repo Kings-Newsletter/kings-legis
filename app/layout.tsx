@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { ComposicaoProvider } from "@/components/composicao-contexto";
+import { GlobalNavigationLoading } from "@/components/layout/global-navigation-loading";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { PopupPolitico } from "@/components/politicos/popup-politico";
@@ -67,6 +68,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           Pular para o conteúdo
         </a>
         <ComposicaoProvider valor={composicao}>
+          <GlobalNavigationLoading />
           <SiteHeader />
           <main id="conteudo">{children}</main>
           <SiteFooter />

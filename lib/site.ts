@@ -24,6 +24,8 @@ export const nav = [
   { href: "/legis", label: "Início" },
   { href: "/legis/proposicoes", label: "Proposições" },
   { href: "/legis/partidos", label: "Partidos" },
+  { href: "/legis/representantes", label: "Pessoas" },
+  { href: "/legis/ranking", label: "Ranking" },
   { href: "/legis/agenda", label: "Agenda" },
   { href: "/radar", label: "Radar" },
 ] as const;

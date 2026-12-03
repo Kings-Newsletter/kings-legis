@@ -16,6 +16,7 @@ const BASE = "https://divulgacandcontas.tse.jus.br/divulga/rest/v1";
 
 export const ELEICAO_2022 = { ano: 2022, id: "2040602022" };
 export const ELEICAO_2024 = { ano: 2024, id: "2045202024" };
+export const ELEICAO_2026 = { ano: 2026, id: "20322002026" };
 
 export const CARGOS_TSE = {
   governador: 3,
@@ -105,7 +106,10 @@ export async function listarEleitos(
       uf,
       cargo,
       foto: `https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/${eleicao.id}/${c.id}/${unidade}`,
-      url: "",
+      url: `https://divulgacandcontas.tse.jus.br/divulga/#/candidato/${eleicao.ano}/${eleicao.id}/${unidade}/${c.id}`,
+      anoEleicao: eleicao.ano,
+      anoInicioMandato: eleicao.ano + 1,
+      anoFimMandato: eleicao.ano + (cargo === "Senador(a)" ? 8 : 4),
     }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }

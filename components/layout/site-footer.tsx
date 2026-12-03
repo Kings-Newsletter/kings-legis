@@ -8,7 +8,7 @@ export function SiteFooter() {
           <p className="rodape-marca">{site.name}</p>
           <p>
             Parte da <a href={site.newsletterUrl}>King&apos;s Newsletter</a>. Dados de fontes
-            oficiais, sem nota, ranking ou recomendação de voto.
+            oficiais; rankings exibidos são atribuídos às entidades responsáveis, sem recomendação de voto.
           </p>
           <p>
             Encontrou um erro? <a href={`mailto:${site.editorialEmail}`}>{site.editorialEmail}</a>

@@ -1,16 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import Link from "next/link";
 
 import { useComposicao } from "@/components/composicao-contexto";
 import { formatarConsulta } from "@/lib/bancadas";
 import { ESTADOS, MAPA_VIEWBOX, REGIOES, type Regiao } from "@/lib/brasil";
 import { carregarMalhaEstado, type MalhaEstado } from "@/lib/geo";
 import { deputadosEstaduaisPorRegra, type ResumoIbge } from "@/lib/ibge";
+import { TRIBUNAL_ESTADUAL_POR_UF } from "@/lib/justica";
+import { combinarMandatos } from "@/lib/mandatos";
 import type { Parlamentar } from "@/lib/parlamentares";
 
 import { ArcoPartidos, type CasaDoLugar } from "./arco-partidos";
 import { DiretorioPoliticos, QuemGoverna } from "./diretorio-politicos";
+import { TribunalLink } from "@/components/representantes/tribunal-link";
 import { SeletorEstado } from "./seletor-estado";
 import { useZoomMapa } from "./zoom-mapa";
 
@@ -111,6 +115,8 @@ export function MapaEstados() {
   const [camada, setCamada] = useState<Camada>("regiao");
   const [hover, setHover] = useState<{ nome: string; detalhe: string; x: number; y: number } | null>(null);
   const [parlamentares, setParlamentares] = useState<Parlamentar[] | null>(null);
+  const [eleitos2026, setEleitos2026] = useState<Parlamentar[] | null>(null);
+  const [erroEleitos2026, setErroEleitos2026] = useState(false);
   const [erroDados, setErroDados] = useState(false);
   const [malha, setMalha] = useState<{ uf: string; dados: MalhaEstado } | null>(null);
   const [erroMalha, setErroMalha] = useState(false);
@@ -127,6 +133,7 @@ export function MapaEstados() {
   const caminhos = useRef(new Map<string, SVGPathElement>());
 
   const ufAtual = nivel.tipo === "estado" || nivel.tipo === "municipio" ? nivel.uf : null;
+  const tribunalAtual = ufAtual ? TRIBUNAL_ESTADUAL_POR_UF.get(ufAtual) : undefined;
   const regiaoAtual: Regiao | null = nivel.tipo === "regiao" ? nivel.regiao : ufAtual ? regiaoDaUf(ufAtual) : null;
 
   // Deputados e senadores: uma requisição, servida do cache do próprio site.
@@ -134,7 +141,24 @@ export function MapaEstados() {
     fetch("/legis/api/parlamentares")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j: { parlamentares: Parlamentar[] }) => setParlamentares(j.parlamentares))
-      .catch(() => setErroDados(true));
+      .catch((erro: unknown) => {
+        console.error("[mapa] Falha ao carregar parlamentares em exercício.", erro);
+        setErroDados(true);
+      });
+  }, []);
+
+  // Resultados oficiais de 2026: uma lista nacional, mantida em cache no servidor.
+  useEffect(() => {
+    fetch("/legis/api/eleitos/2026")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j: { eleicao: number; pessoas: Parlamentar[] }) => {
+        if (j.eleicao !== 2026 || !Array.isArray(j.pessoas)) throw new Error("Resposta inválida do TSE 2026.");
+        setEleitos2026(j.pessoas);
+      })
+      .catch((erro: unknown) => {
+        console.error("[mapa] Falha ao carregar eleitos de 2026.", erro);
+        setErroEleitos2026(true);
+      });
   }, []);
 
   // Malha de municípios do IBGE, carregada ao entrar num estado.
@@ -154,7 +178,7 @@ export function MapaEstados() {
     };
   }, [ufAtual, malha?.uf]);
 
-  // Deputados estaduais (eleitos em 2022): carregados por estado, ao abrir o estado.
+  // Deputados estaduais (eleitos em 2026 para 2027–2030): carregados por estado.
   useEffect(() => {
     if (!ufAtual || estaduais[ufAtual]) return;
     let vivo = true;
@@ -196,7 +220,7 @@ export function MapaEstados() {
     };
   }, [ufAtual, popMunicipios]);
 
-  // Governador(a) e vice (eleitos em 2022): carregados por estado.
+  // Governador(a) e vice (eleitos em 2026 para 2027–2030): carregados por estado.
   useEffect(() => {
     if (!ufAtual || governos[ufAtual]) return;
     let vivo = true;
@@ -329,15 +353,23 @@ export function MapaEstados() {
     else ir({ tipo: "estado", uf });
   };
 
+  const registrosCongresso = useMemo(
+    () =>
+      combinarMandatos(
+        parlamentares ?? [],
+        (eleitos2026 ?? []).filter((p) => p.cargo === "Senador(a)" || p.cargo === "Deputado(a) federal"),
+      ),
+    [parlamentares, eleitos2026],
+  );
   const daUf = useMemo(() => {
     const porUf = new Map<string, { senadores: Parlamentar[]; deputados: Parlamentar[] }>();
-    for (const p of parlamentares ?? []) {
+    for (const p of registrosCongresso) {
       const g = porUf.get(p.uf) ?? { senadores: [], deputados: [] };
       (p.cargo === "Senador(a)" ? g.senadores : g.deputados).push(p);
       porUf.set(p.uf, g);
     }
     return porUf;
-  }, [parlamentares]);
+  }, [registrosCongresso]);
 
   const malhaPronta = ufAtual && malha?.uf === ufAtual ? malha.dados : null;
   const municipio =
@@ -473,10 +505,14 @@ export function MapaEstados() {
   if (municipio) migalhas.push({ rotulo: municipio.nome, ir: nivel });
 
   // ---------------------------------------------------------- painel
-  const avisoDados = erroDados ? (
-    <p className="painel-aviso">Não foi possível carregar a lista de parlamentares agora. Tente de novo em instantes.</p>
-  ) : !parlamentares ? (
-    <p className="painel-aviso">Carregando parlamentares…</p>
+  const avisoDados = erroDados || erroEleitos2026 ? (
+    <p className="painel-aviso">
+      {!parlamentares && erroDados && "Não foi possível carregar os parlamentares em exercício. "}
+      {!eleitos2026 && erroEleitos2026 && "Não foi possível carregar os eleitos de 2026. "}
+      Tente novamente em instantes.
+    </p>
+  ) : !parlamentares || !eleitos2026 ? (
+    <p className="painel-aviso">Carregando representantes e resultados de 2026…</p>
   ) : null;
 
   const resumo = ibge && ibge !== "erro" ? ibge : null;
@@ -507,8 +543,18 @@ export function MapaEstados() {
               valor: formatarNumero(somaMunicipios(ESTADOS.map((e) => e.uf))) ?? semIbge,
               detalhe: "contando Brasília e Noronha",
             },
-            { rotulo: "Senadores", valor: "81" },
-            { rotulo: "Deputados federais", valor: "513" },
+            { rotulo: "Senadores em exercício", valor: "81" },
+            { rotulo: "Deputados federais em exercício", valor: "513" },
+            {
+              rotulo: "Senadores eleitos em 2026",
+              valor: String(eleitos2026?.filter((p) => p.cargo === "Senador(a)").length ?? "—"),
+              detalhe: "mandato a partir de 2027",
+            },
+            {
+              rotulo: "Deputados federais eleitos em 2026",
+              valor: String(eleitos2026?.filter((p) => p.cargo === "Deputado(a) federal").length ?? "—"),
+              detalhe: "mandato a partir de 2027",
+            },
             {
               rotulo: "Deputados estaduais",
               valor: formatarNumero(somaEstaduais(ESTADOS.map((e) => e.uf))) ?? "—",
@@ -586,8 +632,16 @@ export function MapaEstados() {
     );
   } else {
     const uf = nivel.uf;
-    const grupo = daUf.get(uf);
-    const federais = grupo?.deputados.length || DEPUTADOS_POR_UF[uf] || 8;
+    const eleitosDaUf = (eleitos2026 ?? []).filter((p) => p.uf === uf);
+    const grupoAtual = (parlamentares ?? []).filter((p) => p.uf === uf);
+    const senadoresAtuais = grupoAtual.filter((p) => p.cargo === "Senador(a)").length;
+    const federaisAtuais = grupoAtual.filter((p) => p.cargo === "Deputado(a) federal").length;
+    const senadoresEleitos = eleitosDaUf.filter((p) => p.cargo === "Senador(a)").length;
+    const federaisEleitos = eleitosDaUf.filter((p) => p.cargo === "Deputado(a) federal").length;
+    const estaduaisEleitos = eleitosDaUf.filter(
+      (p) => p.cargo === "Deputado(a) estadual" || p.cargo === "Deputado(a) distrital",
+    ).length;
+    const federais = federaisAtuais || DEPUTADOS_POR_UF[uf] || 8;
     const pops = popMunicipios[uf];
     const popMunicipio = municipio && pops && pops !== "erro" ? pops[municipio.codigo] : undefined;
     const dadosPrefeitura = chaveMunicipio ? prefeituras[chaveMunicipio] : undefined;
@@ -645,13 +699,22 @@ export function MapaEstados() {
                 valor: uf === "DF" ? "1" : (formatarNumero(resumo?.municipios[uf] ?? null) ?? semIbge),
                 detalhe: uf === "DF" ? "Brasília, sem prefeitura" : undefined,
               },
-              { rotulo: "Senadores", valor: String(grupo?.senadores.length || 3) },
-              { rotulo: "Deputados federais", valor: String(federais) },
               {
-                rotulo: uf === "DF" ? "Deputados distritais" : "Deputados estaduais",
+                rotulo: "Senadores em exercício",
+                valor: String(senadoresAtuais || 3),
+                detalhe: `${senadoresEleitos} eleitos em 2026 para 2027`,
+              },
+              {
+                rotulo: "Deputados federais em exercício",
+                valor: String(federaisAtuais || federais),
+                detalhe: `${federaisEleitos} eleitos em 2026 para 2027`,
+              },
+              {
+                rotulo: uf === "DF" ? "Distritais em exercício" : "Estaduais em exercício",
                 valor: String(
                   Array.isArray(estaduais[uf]) ? estaduais[uf].length : deputadosEstaduaisPorRegra(federais),
                 ),
+                detalhe: `${estaduaisEleitos} eleitos em 2026 para 2027`,
               },
               {
                 rotulo: "Habitantes por deputado federal",
@@ -698,7 +761,7 @@ export function MapaEstados() {
   const federaisDe = (ufs: string[]) => ufs.flatMap((u) => daUf.get(u)?.deputados ?? []);
   const senadoresDe = (ufs: string[]) => ufs.flatMap((u) => daUf.get(u)?.senadores ?? []);
   const fonteTse =
-    "Governadores, deputados estaduais, prefeitos e vereadores: eleitos segundo o TSE (2022 e 2024), com o partido da eleição; quem renunciou, foi cassado ou assumiu depois não aparece.";
+    "Em exercício em 2026: listas originais de eleitos em 2022 (governo e assembleias) e em 2024 (prefeitura e câmara municipal); eleitos em 2026 assumem em 2027. Contagens de 2026 refletem registros com situação de eleito no arquivo do TSE. As listas não refletem substituições posteriores.";
 
   let lugar = "Brasil";
   let destaques: Parlamentar[] = [];
@@ -713,7 +776,7 @@ export function MapaEstados() {
       { id: "camara", rotulo: "Na Câmara", pessoas: federaisDe(ufs) },
       { id: "senado", rotulo: "No Senado", pessoas: senadoresDe(ufs) },
     ];
-    todos = parlamentares ?? [];
+    todos = combinarMandatos(parlamentares ?? [], eleitos2026 ?? []);
   } else if (nivel.tipo === "regiao") {
     const ufs = ESTADOS.filter((e) => e.regiao === nivel.regiao).map((e) => e.uf);
     lugar = REGIOES[nivel.regiao].nome;
@@ -721,18 +784,33 @@ export function MapaEstados() {
       { id: "camara", rotulo: "Na Câmara", pessoas: federaisDe(ufs) },
       { id: "senado", rotulo: "No Senado", pessoas: senadoresDe(ufs) },
     ];
-    todos = [...senadoresDe(ufs), ...federaisDe(ufs)];
+    todos = [
+      ...senadoresDe(ufs),
+      ...federaisDe(ufs),
+      ...(eleitos2026 ?? []).filter(
+        (p) => ufs.includes(p.uf) && p.cargo !== "Senador(a)" && p.cargo !== "Deputado(a) federal",
+      ),
+    ];
   } else {
     const uf = nivel.uf;
     const governo = lista(governos[uf]);
     const assembleia = lista(estaduais[uf]);
-    const doEstado = [...governo, ...senadoresDe([uf]), ...federaisDe([uf]), ...assembleia];
+    const eleitosDaUf = (eleitos2026 ?? []).filter((p) => p.uf === uf);
+    const governoCompleto = combinarMandatos(
+      governo,
+      eleitosDaUf.filter((p) => p.cargo === "Governador(a)" || p.cargo === "Vice-governador(a)"),
+    );
+    const assembleiaCompleta = combinarMandatos(
+      assembleia,
+      eleitosDaUf.filter((p) => p.cargo === "Deputado(a) estadual" || p.cargo === "Deputado(a) distrital"),
+    );
+    const doEstado = [...governoCompleto, ...senadoresDe([uf]), ...federaisDe([uf]), ...assembleiaCompleta];
     casas = [
       {
         id: "assembleia",
         rotulo: uf === "DF" ? "Câmara Legislativa" : "Assembleia",
-        pessoas: assembleia,
-        nota: "Deputados eleitos em 2022, com o partido da eleição (TSE).",
+        pessoas: assembleiaCompleta,
+        nota: "Mandato vigente em 2026: eleitos em 2022. Próxima composição: eleitos em 2026, a partir de 2027.",
       },
       { id: "camara", rotulo: "Na Câmara", pessoas: federaisDe([uf]) },
       { id: "senado", rotulo: "No Senado", pessoas: senadoresDe([uf]) },
@@ -742,8 +820,11 @@ export function MapaEstados() {
       const pref = prefeituras[chaveMunicipio ?? ""];
       const dados = pref && pref !== "erro" ? pref : null;
       lugar = `${municipio.nome} (${uf})`;
-      destaques = [...(dados?.prefeitura ?? []), ...governo.filter((p) => p.cargo === "Governador(a)")];
-      tituloDestaques = "Quem governa a cidade e o estado";
+      destaques = [
+        ...(dados?.prefeitura ?? []),
+        ...governoCompleto.filter((p) => p.cargo === "Governador(a)"),
+      ];
+      tituloDestaques = "Quem governa a cidade e quem foi eleito para o estado";
       casas = [
         {
           id: "vereadores",
@@ -756,8 +837,8 @@ export function MapaEstados() {
       todos = [...(dados?.prefeitura ?? []), ...(dados?.vereadores ?? []), ...doEstado];
     } else {
       lugar = nomeDaUf(uf);
-      destaques = [...governo, ...senadoresDe([uf])];
-      tituloDestaques = "Quem governa e quem está no Senado";
+      destaques = [...governoCompleto, ...senadoresDe([uf])];
+      tituloDestaques = "Governo em exercício e eleitos para o próximo mandato";
       todos = doEstado;
       notaTodos = (
         <>
@@ -779,19 +860,31 @@ export function MapaEstados() {
 
   const abaixoDoMapa = (
     <div key={`abaixo-${lugar}`} className="lugar-detalhe">
+      {ufAtual && tribunalAtual && (
+        <section className="lugar-bloco" aria-labelledby="judiciario-titulo">
+          <h3 id="judiciario-titulo">Judiciário em {nomeDaUf(ufAtual)}</h3>
+          <p className="muted small">
+            O CNJ não oferece um cadastro nacional pesquisável de magistrados. Consulte a página oficial do tribunal.
+          </p>
+          <TribunalLink tribunal={tribunalAtual} />
+        </section>
+      )}
       <QuemGoverna
         titulo={tituloDestaques}
         pessoas={destaques}
         nota={
           municipio
-            ? "Prefeitura eleita em 2024 e governo eleito em 2022, segundo o TSE, com o partido da eleição."
-            : "Governo eleito em 2022, segundo o TSE, com o partido da eleição; quem renunciou ou assumiu depois não aparece. Senadores: Senado Federal."
+            ? "Prefeitura eleita em 2024 para mandato vigente em 2026; eleitos para o governo estadual em 2026, com mandato a partir de 2027."
+            : "Governadores e vices eleitos em 2026, com mandato a partir de 2027. Senadores: Senado Federal."
         }
       />
       {nivel.tipo !== "brasil" && (
         <ArcoPartidos key={`arco-${lugar}`} titulo={`As bancadas ${comPreposicao}`} casas={casas} />
       )}
       <DiretorioPoliticos key={`dir-${lugar}`} lugar={lugar} pessoas={todos} nota={notaTodos} />
+      <p className="muted small">
+        <Link href="/legis/representantes">Ver representantes de todos os estados e fontes oficiais dos tribunais →</Link>
+      </p>
     </div>
   );
 

@@ -1,9 +1,9 @@
 import { buscarDeputadosEstaduais, UFS } from "@/lib/deputados-estaduais";
 
 /**
- * Deputados estaduais (ou distritais, no DF) eleitos em 2022 numa UF.
- * O resultado de 2022 não muda: a CDN guarda a resposta por 7 dias, então o TSE
- * é consultado no máximo uma vez por semana para cada estado.
+ * Lista original de deputados estaduais/distritais eleitos em 2022, para o
+ * mandato vigente em 2026.
+ * O snapshot do TSE é cacheado no servidor e a CDN o retém por 7 dias.
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ uf: string }> }) {
   const { uf: bruto } = await params;

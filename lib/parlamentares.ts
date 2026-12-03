@@ -5,6 +5,8 @@
  */
 
 export type Cargo =
+  | "Presidente(a)"
+  | "Vice-presidente(a)"
   | "Senador(a)"
   | "Deputado(a) federal"
   | "Deputado(a) estadual"
@@ -13,7 +15,10 @@ export type Cargo =
   | "Vice-governador(a)"
   | "Prefeito(a)"
   | "Vice-prefeito(a)"
-  | "Vereador(a)";
+  | "Vereador(a)"
+  | "Ministro(a) do STF"
+  | "Ministro(a) do STJ"
+  | "Ministro(a) do TSE";
 
 export interface Parlamentar {
   id: string;
@@ -24,6 +29,16 @@ export interface Parlamentar {
   foto: string;
   /** Página oficial; vazio quando a fonte não tem uma página por pessoa. */
   url: string;
+  /** Município do mandato (prefeitura e câmara municipal). */
+  municipio?: string;
+  /** Ano da eleição de origem, quando o registro vem do TSE. */
+  anoEleicao?: number;
+  anoInicioMandato?: number;
+  anoFimMandato?: number;
+  /** Caminho do perfil no site, quando não é /legis/politico/{id} (ministros de tribunais). */
+  perfil?: string;
+  /** Texto do cargo no cartão, quando difere do genérico ("Ministra do STF · Presidente"). */
+  detalhe?: string;
 }
 
 /**
@@ -60,7 +75,8 @@ async function deputados(): Promise<{ lista: Parlamentar[]; consultadoEm: Date }
     todos.push(...json.dados);
     if (json.dados.length < 100) break;
   }
-  const lista: Parlamentar[] = todos.map((d) => ({
+  const unicos = new Map(todos.map((d) => [d.id, d]));
+  const lista: Parlamentar[] = [...unicos.values()].map((d) => ({
     id: `camara-${d.id}`,
     nome: d.nome,
     partido: d.siglaPartido,

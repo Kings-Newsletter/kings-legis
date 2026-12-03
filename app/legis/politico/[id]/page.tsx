@@ -2,8 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AbasPerfil, type AbaPerfil } from "@/components/ranking/abas-perfil";
 import { descricaoCampo } from "@/lib/ideologia";
-import { buscarPerfil, type Bloco, type Despesas, type Perfil, type Votacoes } from "@/lib/perfil";
+import {
+  buscarPerfil,
+  type Bloco,
+  type Despesas,
+  type Perfil,
+  type Votacoes,
+} from "@/lib/perfil";
+import { buscarDetalheRankingOficial } from "@/lib/ranking";
+import { buscarPerfilRanking } from "@/lib/ranking-perfil";
+import { identificarRedeSocial } from "@/lib/redes-sociais";
 import { absoluteUrl } from "@/lib/site";
 
 /** A ficha é refeita no máximo a cada 6 horas; cada fonte tem seu próprio cache. */
@@ -34,22 +44,15 @@ export default async function PaginaPolitico({ params }: Props) {
   const { id } = await params;
   const p = await buscarPerfil(decodeURIComponent(id));
   if (!p) notFound();
+  const ranking = await rankingDoPolitico(p);
 
-  return (
-    <div className="container pagina pagina-politico">
-      <nav className="politico-volta">
-        <Link href="/legis">← King&apos;s Legis</Link>
-      </nav>
-
-      <Cabecalho p={p} />
-
-      <Indice p={p} />
-
-      {p.despesas && <SecaoDespesas bloco={p.despesas} />}
-      {p.votacoes && <SecaoVotacoes bloco={p.votacoes} />}
+  const secaoProjetos = (
+    <>
       {p.projetos && (
         <section className="politico-secao" id="projetos" aria-labelledby="projetos-titulo">
-          <h2 id="projetos-titulo">Projetos de autoria</h2>
+          <h2 id="projetos-titulo">
+            {p.projetos.ok ? p.projetos.dados.rotulo ?? "Projetos de autoria" : "Projetos de autoria"}
+          </h2>
           {p.projetos.ok ? (
             <>
               <p className="muted">
@@ -80,7 +83,10 @@ export default async function PaginaPolitico({ params }: Props) {
           )}
         </section>
       )}
-
+    </>
+  );
+  const secaoSalario = (
+    <>
       {p.remuneracao && (
         <section className="politico-secao" id="salario" aria-labelledby="salario-titulo">
           <h2 id="salario-titulo">Salário e benefícios</h2>
@@ -88,9 +94,20 @@ export default async function PaginaPolitico({ params }: Props) {
             <>
               <div className="politico-numeros">
                 <Numero
-                  rotulo="Subsídio mensal (bruto)"
+                  rotulo={
+                    p.remuneracao.dados.estimativa
+                      ? "Teto mensal estimado"
+                      : p.remuneracao.dados.pagoNoMes
+                        ? "Subsídio mensal (bruto)"
+                        : "Subsídio legal bruto (mensal)"
+                  }
                   valor={REAL.format(p.remuneracao.dados.subsidio)}
-                  detalhe={`Desde ${p.remuneracao.dados.vigencia}, igual para todos os deputados e senadores`}
+                  detalhe={
+                    p.remuneracao.dados.estimativa ??
+                    (p.remuneracao.dados.pagoNoMes
+                      ? `Contracheque publicado em ${p.remuneracao.dados.pagoNoMes.referencia}`
+                      : `Valor legal vigente desde ${p.remuneracao.dados.vigencia}; não comprova pagamento individual`)
+                  }
                 />
                 {p.remuneracao.dados.pagoNoMes && (
                   <Numero
@@ -166,6 +183,46 @@ export default async function PaginaPolitico({ params }: Props) {
                   </div>
                 </>
               )}
+              {p.remuneracao.dados.historico && p.remuneracao.dados.historico.length > 0 && (
+                <>
+                  <h3>
+                    {p.remuneracao.dados.estimativa
+                      ? "Histórico anual do teto estimado durante o mandato"
+                      : "Histórico anual do subsídio legal durante o mandato"}
+                  </h3>
+                  <p className="muted small">
+                    {p.remuneracao.dados.estimativa
+                      ? "Valores calculados a partir do limite legal vigente em cada mês; não representam pagamentos individuais."
+                      : "Valores mensais definidos em lei; o total anual é calculado pelas vigências e não representa o valor efetivamente recebido pelo parlamentar."}
+                  </p>
+                  <div className="tabela-rolagem">
+                    <table className="tabela">
+                      <thead>
+                        <tr>
+                          <th>Ano</th>
+                          <th className="num">Meses cobertos</th>
+                          <th className="num">
+                            {p.remuneracao.dados.estimativa ? "Teto mensal médio" : "Subsídio mensal médio"}
+                          </th>
+                          <th className="num">
+                            {p.remuneracao.dados.estimativa ? "Total anual estimado" : "Total bruto calculado"}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {p.remuneracao.dados.historico.map((ano) => (
+                          <tr key={ano.ano}>
+                            <td>{ano.ano}</td>
+                            <td className="num">{ano.meses}</td>
+                            <td className="num">{REAL.format(ano.valorMensalMedio)}</td>
+                            <td className="num">{REAL.format(ano.totalCalculado)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
               <p className="muted small">
                 {p.remuneracao.dados.nota} Fonte do subsídio:{" "}
                 <a href={p.remuneracao.dados.base.href} target="_blank" rel="noopener noreferrer">
@@ -179,7 +236,10 @@ export default async function PaginaPolitico({ params }: Props) {
           )}
         </section>
       )}
-
+    </>
+  );
+  const secaoGabinete = (
+    <>
       {p.gabinete && (
         <section className="politico-secao" id="gabinete" aria-labelledby="gabinete-titulo">
           <h2 id="gabinete-titulo">Quem trabalha no gabinete</h2>
@@ -247,7 +307,10 @@ export default async function PaginaPolitico({ params }: Props) {
           )}
         </section>
       )}
-
+    </>
+  );
+  const secaoEmendas = (
+    <>
       {p.emendas && (
         <section className="politico-secao" id="emendas" aria-labelledby="emendas-titulo">
           <h2 id="emendas-titulo">Emendas parlamentares</h2>
@@ -305,7 +368,10 @@ export default async function PaginaPolitico({ params }: Props) {
           )}
         </section>
       )}
-
+    </>
+  );
+  const secaoBens = (
+    <>
       {p.bens && (
         <section className="politico-secao" id="bens" aria-labelledby="bens-titulo">
           <h2 id="bens-titulo">Bens declarados ao TSE</h2>
@@ -342,7 +408,10 @@ export default async function PaginaPolitico({ params }: Props) {
           )}
         </section>
       )}
-
+    </>
+  );
+  const secaoEleicoes = (
+    <>
       {(p.campanha.length > 0 || p.eleicoes.length > 0) && (
         <section className="politico-secao" id="eleicoes" aria-labelledby="eleicoes-titulo">
           <h2 id="eleicoes-titulo">Campanha e outras eleições</h2>
@@ -381,7 +450,10 @@ export default async function PaginaPolitico({ params }: Props) {
           )}
         </section>
       )}
-
+    </>
+  );
+  const secaoContas = (
+    <>
       {p.contas && (
         <section className="politico-secao" id="contas" aria-labelledby="contas-titulo">
           <h2 id="contas-titulo">Contas da campanha</h2>
@@ -505,7 +577,10 @@ export default async function PaginaPolitico({ params }: Props) {
           )}
         </section>
       )}
-
+    </>
+  );
+  const secaoFaltando = (
+    <>
       {p.faltando.length > 0 && (
       <section className="politico-secao politico-faltando" id="faltando" aria-labelledby="faltando-titulo">
         <h2 id="faltando-titulo">O que ainda não está aqui</h2>
@@ -527,8 +602,65 @@ export default async function PaginaPolitico({ params }: Props) {
         </ul>
       </section>
       )}
+    </>
+  );
 
-      <footer className="politico-fontes">
+  const temEleicoes = p.campanha.length > 0 || p.eleicoes.length > 0;
+  const candidatas: (AbaPerfil | false | null | undefined)[] = [
+    (p.despesas || p.votacoes || p.projetos || p.emendas) && {
+      id: "mandato",
+      rotulo: "Atuação no mandato",
+      conteudo: (
+        <div className="politico-painel">
+          {p.despesas && <SecaoDespesas bloco={p.despesas} />}
+          {p.votacoes && <SecaoVotacoes bloco={p.votacoes} />}
+          {secaoProjetos}
+          {secaoEmendas}
+        </div>
+      ),
+    },
+    (p.remuneracao || p.gabinete) && {
+      id: "recursos",
+      rotulo: "Salário e gabinete",
+      conteudo: (
+        <div className="politico-painel">
+          {secaoSalario}
+          {secaoGabinete}
+        </div>
+      ),
+    },
+    (p.bens || temEleicoes || p.contas) && {
+      id: "historico",
+      rotulo: "Histórico eleitoral",
+      conteudo: (
+        <div className="politico-painel">
+          {secaoBens}
+          {secaoEleicoes}
+          {secaoContas}
+        </div>
+      ),
+    },
+    p.faltando.length > 0 && {
+      id: "transparencia",
+      rotulo: "O que falta",
+      conteudo: <div className="politico-painel">{secaoFaltando}</div>,
+    },
+  ];
+  const abas = candidatas.filter((a): a is AbaPerfil => Boolean(a));
+
+  return (
+    <div className="container pagina pagina-politico rk-pagina">
+      <nav className="politico-volta">
+        <Link href="/legis/representantes">← Pessoas</Link>
+      </nav>
+
+      <Cabecalho p={p} ranking={ranking} />
+
+      <ResumoFinanceiro p={p} />
+
+      <AbasPerfil abas={abas} />
+
+      <footer className="rk-fonte politico-fontes">
         <p>
           Fontes, consultadas em {p.consultadoEm}:{" "}
           {p.fontes.map((f, i) => (
@@ -539,82 +671,194 @@ export default async function PaginaPolitico({ params }: Props) {
               </a>
             </span>
           ))}
+          {ranking && (
+            <>
+              {" · "}
+              <a href={ranking.urlOficial} target="_blank" rel="noopener noreferrer">
+                Ranking dos Políticos
+              </a>
+            </>
+          )}
         </p>
       </footer>
     </div>
   );
 }
 
-function Cabecalho({ p }: { p: Perfil }) {
+type RankingResumo = NonNullable<Awaited<ReturnType<typeof rankingDoPolitico>>>;
+
+/** Nota e posições do Ranking dos Políticos, para deputados federais e senadores em exercício. */
+async function rankingDoPolitico(p: Perfil) {
+  if (p.fonte !== "camara" && p.fonte !== "senado") return null;
+  try {
+    const detalhe = await buscarDetalheRankingOficial(p.id);
+    if (!detalhe) return null;
+    const perfil = await buscarPerfilRanking(detalhe.item.slug);
+    if (!perfil) return null;
+    return {
+      slug: perfil.slug,
+      nota: perfil.pontuavel ? perfil.nota : null,
+      urlOficial: perfil.urlOficial,
+      casa: perfil.posicoes.find((x) => x.chave === "casa"),
+      estado: perfil.posicoes.find((x) => x.chave === "casa_estado"),
+      notasPorAno: perfil.notasPorAno,
+      anoAtual: perfil.anoAtual,
+    };
+  } catch (erro) {
+    console.error("[politico] Ranking indisponível para", p.id, erro);
+    return null;
+  }
+}
+
+const notaBr = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function Cabecalho({ p, ranking }: { p: Perfil; ranking: RankingResumo | null }) {
+  const preenchimento = ranking?.nota != null ? Math.max(0, Math.min(100, ranking.nota * 10)) : 0;
+  const sigla = p.partido.split(/[ /]/)[0] ?? p.partido;
   return (
-    <header className="politico-topo" style={{ ["--partido" as string]: p.cor }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={p.foto} alt={`Foto de ${p.nome}`} width={132} height={132} className="politico-foto-grande" />
-      <div className="politico-identidade">
-        <p className="eyebrow">{p.cargo}</p>
-        <h1>{p.nome}</h1>
-        {p.nomeCompleto && p.nomeCompleto !== p.nome && <p className="muted">{p.nomeCompleto}</p>}
-        <p className="politico-partido-linha">
-          <span className="politico-partido-pill">
-            <i aria-hidden="true" />
-            {p.partido}
-          </span>
-          {p.uf && <span>{p.uf}</span>}
-          <span className="muted small">{descricaoCampo(p.partido)}</span>
-        </p>
-        {p.urlOficial && (
-          <a href={p.urlOficial} target="_blank" rel="noopener noreferrer" className="politico-oficial">
-            Página oficial →
-          </a>
-        )}
+    <header className="rk-hero politico-hero" style={{ ["--partido" as string]: p.cor }}>
+      <div className="rk-identidade">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="rk-foto" src={p.foto} alt={`Foto de ${p.nome}`} width={112} height={112} />
+        <div className="rk-identidade-texto">
+          <span className="eyebrow">{p.cargo}</span>
+          <h1>{p.nome}</h1>
+          {p.nomeCompleto && p.nomeCompleto !== p.nome && <p className="muted small politico-nome-civil">{p.nomeCompleto}</p>}
+          <div className="rk-etiquetas">
+            <Link className="rk-etiqueta politico-etiqueta-partido" href={`/legis/partidos/${encodeURIComponent(sigla)}`}>
+              <i aria-hidden="true" />
+              {p.partido}
+            </Link>
+            {p.uf && <span className="rk-etiqueta">{p.uf}</span>}
+            <span className="rk-etiqueta">{descricaoCampo(p.partido)}</span>
+            {p.urlOficial && (
+              <a className="rk-etiqueta" href={p.urlOficial} target="_blank" rel="noopener noreferrer">
+                Página oficial ↗
+              </a>
+            )}
+          </div>
+          <dl className="rk-contatos">
+            {p.fatos.map((f) => (
+              <div key={f.rotulo}>
+                <dt>{f.rotulo}</dt>
+                <dd>{f.valor}</dd>
+              </div>
+            ))}
+            {p.contatos.map((c, i) => {
+              const rede = c.href?.startsWith("http") ? identificarRedeSocial(c.href) : null;
+              return (
+                <div key={`${c.rotulo}-${i}`}>
+                  <dt>{c.rotulo}</dt>
+                  <dd>
+                    {c.href ? (
+                      <a
+                        className={rede ? "politico-social-link" : undefined}
+                        href={c.href}
+                        target={c.href.startsWith("http") ? "_blank" : undefined}
+                        rel="noopener noreferrer"
+                      >
+                        {rede && (
+                          <span className="politico-social-icone" aria-hidden="true">
+                            {rede.icone}
+                          </span>
+                        )}
+                        {c.valor}
+                      </a>
+                    ) : (
+                      c.valor
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
       </div>
-      <dl className="politico-fatos">
-        {p.fatos.map((f) => (
-          <div key={f.rotulo}>
-            <dt>{f.rotulo}</dt>
-            <dd>{f.valor}</dd>
+
+      {ranking && (
+        <div className="rk-placar">
+          <div
+            className="rk-anel"
+            style={{ "--rk-preenchimento": `${preenchimento}%` } as React.CSSProperties}
+            role="img"
+            aria-label={ranking.nota != null ? `Nota ${notaBr(ranking.nota)} de 10 no Ranking dos Políticos` : "Sem nota atribuída"}
+          >
+            <span>
+              <strong>{ranking.nota != null ? notaBr(ranking.nota) : "—"}</strong>
+              <small>pontos</small>
+            </span>
           </div>
-        ))}
-        {p.contatos.map((c, i) => (
-          <div key={`${c.rotulo}-${i}`}>
-            <dt>{c.rotulo}</dt>
-            <dd>
-              {c.href ? (
-                <a href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">
-                  {c.valor}
-                </a>
-              ) : (
-                c.valor
-              )}
-            </dd>
+          <div className="rk-placar-detalhes">
+            {ranking.casa?.acumulado != null && (
+              <p>
+                <strong>{ranking.casa.acumulado}º</strong> {p.fonte === "senado" ? "do Senado" : "da Câmara"}
+                {ranking.casa.total != null && <span> de {ranking.casa.total}</span>}
+              </p>
+            )}
+            {ranking.estado?.acumulado != null && (
+              <p>
+                <strong>{ranking.estado.acumulado}º</strong> {p.uf}
+                {ranking.estado.total != null && <span> de {ranking.estado.total}</span>}
+              </p>
+            )}
+            <p className="rk-placar-ano">
+              <Link href={`/legis/ranking/${ranking.slug}`}>Critérios e posições no ranking →</Link>
+            </p>
           </div>
-        ))}
-      </dl>
+        </div>
+      )}
     </header>
   );
 }
 
-function Indice({ p }: { p: Perfil }) {
-  const itens = [
-    p.despesas && { href: "#gastos", rotulo: "Gastos" },
-    p.votacoes && { href: "#votacoes", rotulo: "Votações e presença" },
-    p.projetos && { href: "#projetos", rotulo: "Projetos" },
-    p.remuneracao && { href: "#salario", rotulo: "Salário e benefícios" },
-    p.gabinete && { href: "#gabinete", rotulo: "Gabinete" },
-    p.emendas && { href: "#emendas", rotulo: "Emendas" },
-    p.bens && { href: "#bens", rotulo: "Bens" },
-    (p.campanha.length > 0 || p.eleicoes.length > 0) && { href: "#eleicoes", rotulo: "Eleições" },
-    p.contas && { href: "#contas", rotulo: "Contas da campanha" },
-    p.faltando.length > 0 && { href: "#faltando", rotulo: "O que falta" },
-  ].filter((x): x is { href: string; rotulo: string } => Boolean(x));
+function ResumoFinanceiro({ p }: { p: Perfil }) {
+  if (!p.remuneracao && !p.despesas) return null;
+
   return (
-    <nav className="politico-indice" aria-label="Nesta página">
-      {itens.map((i) => (
-        <a key={i.href} href={i.href}>
-          {i.rotulo}
+    <div className="politico-financeiro-resumo rk-resumo" role="group" aria-label="Resumo financeiro">
+      {p.remuneracao && (
+        <a href="#salario" className="politico-financeiro-link">
+          <Numero
+            rotulo={
+              p.remuneracao.ok && p.remuneracao.dados.estimativa
+                ? "Teto legal estimado (mensal)"
+                : p.remuneracao.ok && p.remuneracao.dados.pagoNoMes
+                  ? "Salário individual (mensal)"
+                  : "Subsídio legal bruto (mensal)"
+            }
+            valor={p.remuneracao.ok ? REAL.format(p.remuneracao.dados.subsidio) : "Não publicado"}
+            detalhe={
+              p.remuneracao.ok
+                ? p.remuneracao.dados.estimativa
+                  ? "Estimativa; veja o histórico anual"
+                  : p.remuneracao.dados.pagoNoMes
+                    ? `Contracheque publicado em ${p.remuneracao.dados.pagoNoMes.referencia}`
+                    : `Valor legal vigente desde ${p.remuneracao.dados.vigencia}; não comprova pagamento individual`
+                : "Ver motivo e fontes disponíveis"
+            }
+          />
         </a>
-      ))}
-    </nav>
+      )}
+      {p.despesas && (
+        <a href="#gastos" className="politico-financeiro-link">
+          <Numero
+            rotulo="Despesas do mandato"
+            valor={p.despesas.ok ? REAL.format(p.despesas.dados.total) : "Não disponível"}
+            detalhe={p.despesas.ok ? `Total publicado em ${p.despesas.dados.ano}` : "Ver motivo e fonte oficial"}
+          />
+        </a>
+      )}
+      {p.bens?.ok && (
+        <a href="#bens" className="politico-financeiro-link">
+          <Numero rotulo={`Bens declarados (${p.bens.dados.eleicao})`} valor={REAL.format(p.bens.dados.total)} detalhe={`${NUM.format(p.bens.dados.itens.length)} itens`} />
+        </a>
+      )}
+      {p.contas?.ok && (
+        <a href="#contas" className="politico-financeiro-link">
+          <Numero rotulo={`Campanha de ${p.contas.dados.ano}`} valor={REAL_CURTO.format(p.contas.dados.recebido)} detalhe="Recebido" />
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -788,26 +1032,38 @@ const CLASSE_VOTO: Record<string, string> = {
 };
 
 function SecaoVotacoes({ bloco }: { bloco: Bloco<Votacoes> }) {
+  const registrosParciais = bloco.ok && bloco.dados.coberturaParcial;
+  const presencas = bloco.ok ? bloco.dados.presencas : undefined;
   return (
     <section className="politico-secao" id="votacoes" aria-labelledby="votacoes-titulo">
-      <h2 id="votacoes-titulo">Votações e presença</h2>
+      <h2 id="votacoes-titulo">{registrosParciais ? "Votações nominais registradas" : "Votações e presença"}</h2>
       {!bloco.ok ? (
         <Ausente bloco={bloco} />
       ) : (
         <>
           <p className="muted">{bloco.dados.nota}</p>
-          <div className="politico-numeros">
-            <Numero
-              rotulo="Registrou voto"
-              valor={pct(bloco.dados.registrados, bloco.dados.total)}
-              detalhe={`${bloco.dados.registrados} de ${bloco.dados.total} votações · ${bloco.dados.periodo}`}
-            />
-            <Numero
-              rotulo="Sem voto registrado"
-              valor={pct(bloco.dados.total - bloco.dados.registrados, bloco.dados.total)}
-              detalhe={`${bloco.dados.total - bloco.dados.registrados} votações`}
-            />
-          </div>
+          {registrosParciais ? (
+            <div className="politico-numeros">
+              <Numero
+                rotulo="Votos nominais registrados"
+                valor={NUM.format(bloco.dados.total)}
+                detalhe={`${bloco.dados.registrados} registros exibidos · ${bloco.dados.periodo}`}
+              />
+            </div>
+          ) : (
+            <div className="politico-numeros">
+              <Numero
+                rotulo="Registrou voto"
+                valor={pct(bloco.dados.registrados, bloco.dados.total)}
+                detalhe={`${bloco.dados.registrados} de ${bloco.dados.total} votações · ${bloco.dados.periodo}`}
+              />
+              <Numero
+                rotulo="Sem voto registrado"
+                valor={pct(bloco.dados.total - bloco.dados.registrados, bloco.dados.total)}
+                detalhe={`${bloco.dados.total - bloco.dados.registrados} votações`}
+              />
+            </div>
+          )}
           <ul className="votos-resumo">
             {bloco.dados.porVoto.map((v) => (
               <li key={v.voto} className={CLASSE_VOTO[v.voto] ?? "voto-neutro"}>
@@ -854,6 +1110,45 @@ function SecaoVotacoes({ bloco }: { bloco: Bloco<Votacoes> }) {
               </tbody>
             </table>
           </div>
+          {presencas && (
+            <div>
+              <h3>
+                {presencas.ok ? `Presenças registradas no SAPL em ${presencas.dados.ano}` : "Presenças no SAPL"}
+              </h3>
+              {presencas.ok ? (
+                <>
+                  <p className="muted">
+                    {NUM.format(presencas.dados.itens.length)} sessões têm registro de presença associado, de{" "}
+                    {NUM.format(presencas.dados.sessoesPublicadas)} sessões plenárias listadas no período. O SAPL não
+                    publica aqui um registro individualizado de ausência; por isso, não calculamos taxa de presença.
+                  </p>
+                  {presencas.dados.itens.length > 0 && (
+                    <ul className="projetos-lista">
+                      {presencas.dados.itens.map((item) => (
+                        <li key={item.id}>
+                          <p className="projeto-titulo">
+                            <a href={item.url} target="_blank" rel="noopener noreferrer">
+                              {item.sessao}
+                            </a>
+                          </p>
+                          <p className="muted small">{dataBr(item.data)}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              ) : (
+                <p className="muted">
+                  {presencas.motivo}{" "}
+                  {presencas.onde && (
+                    <a href={presencas.onde.href} target="_blank" rel="noopener noreferrer">
+                      {presencas.onde.rotulo}
+                    </a>
+                  )}
+                </p>
+              )}
+            </div>
+          )}
         </>
       )}
     </section>

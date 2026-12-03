@@ -30,6 +30,11 @@ export interface ResumoIbge {
   municipios: Record<string, number>;
 }
 
+export interface MunicipioIbge {
+  id: string;
+  nome: string;
+}
+
 interface Serie {
   localidade: { id: string; nivel: { id: string } };
   serie: Record<string, string>;
@@ -80,6 +85,16 @@ export async function buscarPopulacaoMunicipios(uf: string): Promise<{ ano: stri
     populacao[s.localidade.id] = Number(valor);
   }
   return { ano, populacao };
+}
+
+/** Municípios de uma UF, ordenados pelo nome para os filtros da página Pessoas. */
+export async function buscarMunicipiosIbge(uf: string): Promise<MunicipioIbge[]> {
+  const codigo = CODIGO_UF[uf];
+  if (!codigo) throw new Error("UF inválida");
+  const municipios = await obter<{ id: number; nome: string }[]>(
+    `${LOCALIDADES}/estados/${codigo}/municipios?orderBy=nome`,
+  );
+  return municipios.map(({ id, nome }) => ({ id: String(id), nome }));
 }
 
 /**

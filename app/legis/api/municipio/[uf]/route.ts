@@ -26,8 +26,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ uf: stri
       listarEleitos(ELEICAO_2024, codigo, CARGOS_TSE.vicePrefeito, "Vice-prefeito(a)", uf),
       listarEleitos(ELEICAO_2024, codigo, CARGOS_TSE.vereador, "Vereador(a)", uf),
     ]);
+    const comMunicipio = <T extends object>(p: T) => ({ ...p, municipio: nome });
     return Response.json(
-      { uf, nome, eleicao: 2024, prefeitura: [...prefeito, ...vice], vereadores },
+      { uf, nome, eleicao: 2024, prefeitura: [...prefeito, ...vice].map(comMunicipio), vereadores: vereadores.map(comMunicipio) },
       { headers: { "Cache-Control": "public, s-maxage=604800, stale-while-revalidate=2592000" } },
     );
   } catch (erro) {
