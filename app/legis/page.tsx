@@ -14,7 +14,7 @@ import { absoluteUrl } from "@/lib/site";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "O que o Congresso decidiu, em linguagem clara",
+  title: "Cada decisão do Congresso, da proposta à lei",
   description:
     "Proposições, votações e composição do Congresso, com a fonte oficial em cada item.",
   alternates: { canonical: absoluteUrl("/legis") },
@@ -46,10 +46,10 @@ export default async function LegisHome() {
       <section className="hero">
         <div className="hero-texto">
           <p className="eyebrow">King&apos;s Legis</p>
-          <h1>O que o Congresso decidiu, em linguagem clara</h1>
+          <h1>Cada decisão do Congresso, da proposta à lei</h1>
           <p className="lead">
-            Proposições, votações e a composição da Câmara e do Senado, com a fonte oficial em cada
-            item.
+            Veja em que etapa está cada projeto, o que entra em pauta esta semana e quem decide, em
+            linguagem clara e com a fonte oficial em cada item.
           </p>
           <form className="busca" action="/legis/proposicoes">
             <label className="busca-campo">
@@ -74,7 +74,6 @@ export default async function LegisHome() {
       </section>
 
       <section className="duas-colunas">
-        <Agenda camara={agendaCamara} senado={agendaSenado} />
         <section className="card" aria-labelledby="avancos-titulo">
           <div className="card-head">
             <h2 id="avancos-titulo">Avançaram esta semana</h2>
@@ -111,6 +110,7 @@ export default async function LegisHome() {
             </>
           )}
         </section>
+        <Agenda camara={agendaCamara} senado={agendaSenado} />
       </section>
 
       <MapaLazy />
