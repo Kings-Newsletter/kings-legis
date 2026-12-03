@@ -31,10 +31,6 @@ export default async function LegisHome() {
     proximasSessoes("camara"),
     proximasSessoes("senado"),
   ]);
-  // Destaques do DOU na ordem de importância (emendas, leis, MPs, decretos...).
-  const destaquesDou = edicao
-    ? CATEGORIAS_DOU.flatMap((c) => edicao.atos.filter((a) => a.categoria === c.id))
-    : [];
   const numeros = [
     { valor: String(composicao.camara.total), rotulo: "deputados federais em exercício" },
     { valor: String(composicao.senado.total), rotulo: "senadores em exercício" },
