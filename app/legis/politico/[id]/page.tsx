@@ -612,10 +612,10 @@ export default async function PaginaPolitico({ params }: Props) {
       rotulo: "Atuação no mandato",
       conteudo: (
         <div className="politico-painel">
-          {p.despesas && <SecaoDespesas bloco={p.despesas} />}
-          {p.votacoes && <SecaoVotacoes bloco={p.votacoes} />}
           {secaoProjetos}
+          {p.votacoes && <SecaoVotacoes bloco={p.votacoes} />}
           {secaoEmendas}
+          {p.despesas && <SecaoDespesas bloco={p.despesas} />}
         </div>
       ),
     },
@@ -640,6 +640,15 @@ export default async function PaginaPolitico({ params }: Props) {
         </div>
       ),
     },
+    ranking && {
+      id: "avaliacao",
+      rotulo: "Avaliação externa",
+      conteudo: (
+        <div className="politico-painel">
+          <AvaliacaoExterna ranking={ranking} p={p} />
+        </div>
+      ),
+    },
     p.faltando.length > 0 && {
       id: "transparencia",
       rotulo: "O que falta",
@@ -651,10 +660,10 @@ export default async function PaginaPolitico({ params }: Props) {
   return (
     <div className="container pagina pagina-politico rk-pagina">
       <nav className="politico-volta">
-        <Link href="/legis/representantes">← Pessoas</Link>
+        <Link href="/legis/representantes">← Quem decide</Link>
       </nav>
 
-      <Cabecalho p={p} ranking={ranking} />
+      <Cabecalho p={p} />
 
       <ResumoFinanceiro p={p} />
 
@@ -712,8 +721,7 @@ async function rankingDoPolitico(p: Perfil) {
 
 const notaBr = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function Cabecalho({ p, ranking }: { p: Perfil; ranking: RankingResumo | null }) {
-  const preenchimento = ranking?.nota != null ? Math.max(0, Math.min(100, ranking.nota * 10)) : 0;
+function Cabecalho({ p }: { p: Perfil }) {
   const sigla = p.partido.split(/[ /]/)[0] ?? p.partido;
   return (
     <header className="rk-hero politico-hero" style={{ ["--partido" as string]: p.cor }}>
@@ -775,39 +783,57 @@ function Cabecalho({ p, ranking }: { p: Perfil; ranking: RankingResumo | null })
         </div>
       </div>
 
-      {ranking && (
-        <div className="rk-placar">
-          <div
-            className="rk-anel"
-            style={{ "--rk-preenchimento": `${preenchimento}%` } as React.CSSProperties}
-            role="img"
-            aria-label={ranking.nota != null ? `Nota ${notaBr(ranking.nota)} de 10 no Ranking dos Políticos` : "Sem nota atribuída"}
-          >
-            <span>
-              <strong>{ranking.nota != null ? notaBr(ranking.nota) : "—"}</strong>
-              <small>pontos</small>
-            </span>
-          </div>
-          <div className="rk-placar-detalhes">
-            {ranking.casa?.acumulado != null && (
-              <p>
-                <strong>{ranking.casa.acumulado}º</strong> {p.fonte === "senado" ? "do Senado" : "da Câmara"}
-                {ranking.casa.total != null && <span> de {ranking.casa.total}</span>}
-              </p>
-            )}
-            {ranking.estado?.acumulado != null && (
-              <p>
-                <strong>{ranking.estado.acumulado}º</strong> {p.uf}
-                {ranking.estado.total != null && <span> de {ranking.estado.total}</span>}
-              </p>
-            )}
-            <p className="rk-placar-ano">
-              <Link href={`/legis/ranking/${ranking.slug}`}>Critérios e posições no ranking →</Link>
-            </p>
-          </div>
-        </div>
-      )}
     </header>
+  );
+}
+
+/**
+ * Nota do Ranking dos Políticos, entidade independente. Fica numa aba própria:
+ * o King's Legis cita a avaliação, mas não a calcula nem a usa como destaque.
+ */
+function AvaliacaoExterna({ p, ranking }: { p: Perfil; ranking: RankingResumo }) {
+  const preenchimento = ranking.nota != null ? Math.max(0, Math.min(100, ranking.nota * 10)) : 0;
+  return (
+    <section className="politico-secao" id="avaliacao-externa" aria-labelledby="avaliacao-titulo">
+      <h2 id="avaliacao-titulo">Avaliação do Ranking dos Políticos</h2>
+      <p className="muted">
+        Nota publicada pelo{" "}
+        <a href={ranking.urlOficial} target="_blank" rel="noopener noreferrer">
+          Ranking dos Políticos
+        </a>
+        , entidade independente. Os critérios e pesos são dela; o King&apos;s Legis apenas reproduz o resultado.
+      </p>
+      <div className="rk-placar">
+        <div
+          className="rk-anel"
+          style={{ "--rk-preenchimento": `${preenchimento}%` } as React.CSSProperties}
+          role="img"
+          aria-label={ranking.nota != null ? `Nota ${notaBr(ranking.nota)} de 10 no Ranking dos Políticos` : "Sem nota atribuída"}
+        >
+          <span>
+            <strong>{ranking.nota != null ? notaBr(ranking.nota) : "—"}</strong>
+            <small>pontos</small>
+          </span>
+        </div>
+        <div className="rk-placar-detalhes">
+          {ranking.casa?.acumulado != null && (
+            <p>
+              <strong>{ranking.casa.acumulado}º</strong> {p.fonte === "senado" ? "do Senado" : "da Câmara"}
+              {ranking.casa.total != null && <span> de {ranking.casa.total}</span>}
+            </p>
+          )}
+          {ranking.estado?.acumulado != null && (
+            <p>
+              <strong>{ranking.estado.acumulado}º</strong> {p.uf}
+              {ranking.estado.total != null && <span> de {ranking.estado.total}</span>}
+            </p>
+          )}
+          <p className="rk-placar-ano">
+            <Link href={`/legis/ranking/${ranking.slug}`}>Critérios e posições no ranking →</Link>
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 
