@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Agenda } from "@/components/home/agenda";
+import { HomeEditorial } from "@/components/home/home-editorial";
 import { MapaLazy } from "@/components/home/mapa-lazy";
-import { ResumoCongresso } from "@/components/home/resumo-congresso";
 import { ItemProposicao } from "@/components/proposicoes/item-proposicao";
 import { buscarComposicao } from "@/lib/composicao";
 import { hojeBrasilia, proximasSessoes } from "@/lib/legis/agenda";
@@ -14,9 +14,9 @@ import { absoluteUrl } from "@/lib/site";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Cada decisão do Congresso, da proposta à lei",
+  title: "Entenda quem decide e o que muda na sua vida",
   description:
-    "Proposições, votações e composição do Congresso, com a fonte oficial em cada item.",
+    "Entenda quem decide, como as decisões públicas acontecem e o que pode mudar no seu cotidiano. Contexto, tramitação e fontes oficiais.",
   alternates: { canonical: absoluteUrl("/legis") },
 };
 
@@ -43,26 +43,7 @@ export default async function LegisHome() {
 
   return (
     <div className="container home">
-      <section className="hero">
-        <div className="hero-texto">
-          <p className="eyebrow">King&apos;s Legis</p>
-          <h1>Cada decisão do Congresso, da proposta à lei</h1>
-          <p className="lead">
-            Veja em que etapa está cada projeto, o que entra em pauta esta semana e quem decide, em
-            linguagem clara e com a fonte oficial em cada item.
-          </p>
-          <form className="busca" action="/legis/proposicoes">
-            <label className="busca-campo">
-              <span className="sr-only">Buscar</span>
-              <input type="search" name="q" placeholder="Número do projeto, tema ou parlamentar" />
-            </label>
-            <button type="submit" className="btn btn-primario">
-              Buscar
-            </button>
-          </form>
-        </div>
-        <ResumoCongresso />
-      </section>
+      <HomeEditorial />
 
       <section aria-label="O Congresso em números" className="numeros">
         {numeros.map((n) => (

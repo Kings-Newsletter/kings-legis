@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import { ComposicaoProvider } from "@/components/composicao-contexto";
@@ -12,18 +12,29 @@ import { site } from "@/lib/site";
 
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
+const ibmPlexSans = localFont({
+  src: "../public/fonts/ibm-plex-sans-latin-wght-normal.woff2",
+  variable: "--font-ibm-plex-sans",
+  weight: "100 700",
   display: "swap",
 });
 
-const grotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
+const spaceGrotesk = localFont({
+  src: "../public/fonts/space-grotesk-latin-wght-normal.woff2",
+  variable: "--font-space-grotesk",
+  weight: "300 700",
   display: "swap",
 });
+
+const ibmPlexMono = localFont({
+  src: [
+    { path: "../public/fonts/ibm-plex-mono-latin-400-normal.woff2", weight: "400" },
+    { path: "../public/fonts/ibm-plex-mono-latin-500-normal.woff2", weight: "500" },
+  ],
+  variable: "--font-ibm-plex-mono",
+  display: "swap",
+});
+
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -62,7 +73,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const composicao = await buscarComposicao();
 
   return (
-    <html lang={site.lang} className={`${inter.variable} ${grotesk.variable}`}>
+    <html lang={site.lang} className={`${ibmPlexSans.variable} ${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
       <body>
         <a href="#conteudo" className="skip-link">
           Pular para o conteúdo

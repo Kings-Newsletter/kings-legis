@@ -21,6 +21,10 @@
   --radius: 16px;
   --radius-sm: 10px;
   --max-width: 1240px;
+
+  --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
 }
 
 *,
@@ -43,6 +47,11 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+}
+
+time, .metadata, .timestamp {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 a {
@@ -7546,4 +7555,860 @@ a.ranking-pessoa:hover .ranking-nome {
 
 .teia.compacta .teia-energia-fio {
   stroke-width: 4;
+}
+
+
+
+/* ============================================================
+   KING'S LEGIS — identidade editorial
+   Escopo restrito à home para não alterar páginas existentes.
+   ============================================================ */
+.home {
+  max-width: 1360px;
+  gap: clamp(30px, 5vw, 64px);
+}
+.legis-masthead {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, .7fr);
+  gap: clamp(28px, 5vw, 72px);
+  padding: clamp(26px, 5vw, 68px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 4px 28px 4px 28px;
+  background:
+    radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 42%),
+    linear-gradient(125deg, color-mix(in srgb, var(--surface) 96%, var(--accent)), var(--bg) 78%);
+}
+.legis-masthead::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 360px;
+  height: 360px;
+  right: 20%;
+  bottom: -270px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 34px color-mix(in srgb, var(--accent) 4%, transparent), 0 0 0 68px color-mix(in srgb, var(--accent) 3%, transparent);
+}
+.legis-masthead-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 22px;
+  min-width: 0;
+}
+.legis-kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--accent);
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.legis-kicker > span {
+  width: 24px;
+  height: 2px;
+  background: var(--accent);
+}
+.legis-masthead h1 {
+  max-width: 850px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.7rem, 5.4vw, 5.5rem);
+  font-weight: 500;
+  line-height: .99;
+  letter-spacing: -.055em;
+}
+.legis-masthead h1 em {
+  color: var(--accent);
+  font-weight: 500;
+}
+.legis-intro {
+  max-width: 58ch;
+  color: var(--text-muted);
+  font-size: clamp(1rem, 1.35vw, 1.2rem);
+  line-height: 1.75;
+}
+.legis-masthead-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+}
+.legis-action-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 50px;
+  padding: 0 18px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: .9rem;
+  font-weight: 750;
+  text-decoration: none;
+  border-radius: 3px 12px 3px 12px;
+}
+.legis-action-primary span, .legis-action-secondary span { font-size: 1.15rem; }
+.legis-action-secondary {
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  text-underline-offset: 5px;
+}
+.legis-manifesto-note {
+  max-width: 52ch;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: .78rem;
+  letter-spacing: .025em;
+}
+.legis-masthead-aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+}
+.legis-aside-label, .legis-aside-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: .68rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.legis-aside-label span:first-child { color: var(--accent); }
+.legis-aside-foot {
+  justify-content: flex-start;
+  padding-left: 12px;
+  border-left: 2px solid var(--accent);
+  line-height: 1.5;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+.legis-masthead-aside .resumo-congresso {
+  border-radius: 3px 16px 3px 16px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+.legis-masthead-index {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 9px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .18em;
+}
+.legis-masthead-index span { color: var(--accent); }
+.legis-questions {
+  display: grid;
+  grid-template-columns: minmax(220px, .75fr) minmax(0, 1.25fr);
+  gap: clamp(24px, 5vw, 76px);
+  align-items: start;
+}
+.legis-section-heading {
+  position: sticky;
+  top: 110px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.legis-section-heading h2, .legis-impact-callout h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.8rem, 3vw, 3rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -.035em;
+}
+.legis-question-list {
+  border-top: 1px solid var(--border);
+}
+.legis-question {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+}
+.legis-question-number {
+  align-self: start;
+  padding-top: 4px;
+  color: var(--accent);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+}
+.legis-question-copy { display: flex; flex-direction: column; gap: 5px; }
+.legis-question h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  font-weight: 500;
+}
+.legis-question p { color: var(--text-muted); font-size: .88rem; line-height: 1.55; }
+.legis-question > a {
+  color: var(--accent);
+  font-size: .75rem;
+  font-weight: 700;
+  text-align: right;
+  text-decoration: none;
+}
+.legis-question > a span { font-size: 1rem; }
+.legis-impact-callout {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 22px;
+  padding: clamp(24px, 4vw, 44px);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  border-left: 3px solid var(--accent);
+  border-radius: 2px 18px 2px 18px;
+}
+.legis-impact-mark {
+  color: var(--accent);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 4rem;
+  line-height: 1;
+}
+.legis-impact-callout > div:nth-child(2) { display: flex; flex-direction: column; gap: 12px; }
+.legis-impact-callout h2 { max-width: 800px; }
+.legis-impact-callout p:not(.legis-kicker) {
+  max-width: 75ch;
+  color: var(--text-muted);
+  font-size: .92rem;
+  line-height: 1.65;
+}
+.legis-impact-callout > a {
+  color: var(--accent);
+  font-size: .85rem;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .legis-masthead { grid-template-columns: 1fr; }
+  .legis-masthead-aside { max-width: 620px; }
+  .legis-questions { grid-template-columns: 1fr; }
+  .legis-section-heading { position: static; max-width: 650px; }
+  .legis-impact-callout { grid-template-columns: 42px minmax(0, 1fr); }
+  .legis-impact-callout > a { grid-column: 2; }
+}
+@media (max-width: 600px) {
+  .legis-masthead { padding: 25px 20px; border-radius: 3px 18px 3px 18px; gap: 30px; }
+  .legis-masthead h1 { font-size: clamp(2.5rem, 12vw, 4rem); }
+  .legis-masthead-actions { align-items: stretch; flex-direction: column; width: 100%; }
+  .legis-action-primary { justify-content: space-between; }
+  .legis-aside-label { font-size: .58rem; }
+  .legis-question { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
+  .legis-question > a { grid-column: 2; text-align: left; }
+  .legis-impact-callout { grid-template-columns: 1fr; gap: 14px; }
+  .legis-impact-mark { font-size: 2.5rem; }
+  .legis-impact-callout > a { grid-column: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .legis-action-primary, .legis-question, .legis-impact-callout { transition: none; }
+}
+
+
+/* ============================================================
+   RESPONSIVIDADE GLOBAL — largura total, conteúdo fluido e mobile
+   Escopo: todas as páginas do King’s Legis.
+   ============================================================ */
+
+:root {
+  --max-width: 100%;
+}
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body,
+main,
+main > *,
+.container,
+.pagina,
+.home {
+  min-width: 0;
+}
+
+main {
+  width: 100%;
+}
+
+.container {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: clamp(16px, 3vw, 48px);
+}
+
+.container.home,
+.container.pagina {
+  width: 100%;
+  max-width: none;
+}
+
+.home,
+.pagina {
+  width: 100%;
+}
+
+.pagina > *,
+.home > *,
+.card,
+.duas-colunas > *,
+.grid > *,
+.quem-decide > *,
+.legis-masthead > *,
+.legis-questions > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.card,
+.notice,
+.vazio {
+  overflow-wrap: anywhere;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+p,
+li,
+dd,
+dt,
+a,
+button,
+small {
+  overflow-wrap: anywhere;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+
+.duas-colunas,
+.grid,
+.quem-decide,
+.legis-masthead,
+.legis-questions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.duas-colunas > .card {
+  flex: 1 1 0;
+}
+
+.card-head,
+.proposicao-topo,
+.ficha-estado,
+.agenda-controles,
+.agenda-calendario-topo {
+  min-width: 0;
+}
+
+.ficha-dados {
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+}
+
+.ficha-dados dd,
+.ficha-dados dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A tramitação é horizontal em telas largas e vira uma linha vertical no celular. */
+.trilha-passos {
+  min-width: 0;
+}
+
+.trilha-passo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trilha-nome {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.linha-tempo {
+  min-width: 0;
+  padding-left: 22px;
+  gap: 14px;
+}
+
+.evento {
+  min-width: 0;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-muted) 72%, transparent);
+}
+
+.evento::before {
+  left: -29px;
+  top: 18px;
+  width: 11px;
+  height: 11px;
+  box-shadow: 0 0 0 4px var(--bg);
+}
+
+.evento > p {
+  min-width: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.evento a {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.evento-topo {
+  align-items: center;
+  gap: 5px 10px;
+}
+
+.evento-topo time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calendário mantém os sete dias sem esmagar os rótulos das sessões.
+   No celular, a célula vira um seletor compacto; os detalhes ficam na pauta abaixo. */
+.calendario-linha {
+  min-width: 0;
+}
+
+.calendario-celula {
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.calendario-sessao,
+.calendario-comissoes,
+.calendario-mais {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agenda-lista {
+  min-width: 0;
+  padding-left: 0;
+}
+
+.agenda-lista > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.quem-decide {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+
+.quem-decide-teia,
+.quem-decide-painel {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.teia {
+  max-width: 100%;
+}
+
+@media (min-width: 1600px) {
+  .container {
+    padding-inline: clamp(48px, 4vw, 88px);
+  }
+
+  .pagina,
+  .home {
+    gap: 36px;
+  }
+}
+
+@media (max-width: 900px) {
+  .duas-colunas,
+  .grid,
+  .quem-decide,
+  .legis-masthead,
+  .legis-questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .duas-colunas > .card {
+    flex-basis: 100%;
+  }
+
+  .container {
+    padding-inline: 20px;
+  }
+
+  .agenda-controles {
+    flex-wrap: wrap;
+  }
+
+  .agenda-controles > * {
+    max-width: 100%;
+  }
+
+  .quem-decide {
+    gap: 16px;
+  }
+
+  .quem-decide-painel {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding-inline: 14px;
+  }
+
+  .home,
+  .pagina {
+    padding-top: 22px;
+    padding-bottom: 34px;
+    gap: 20px;
+  }
+
+  .pagina > h1 {
+    font-size: clamp(1.8rem, 8vw, 2.5rem);
+    line-height: 1.08;
+  }
+
+  .lead {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .card {
+    padding: 16px;
+    border-radius: 13px;
+    gap: 12px;
+  }
+
+  .card-head {
+    align-items: flex-start;
+  }
+
+  .duas-colunas {
+    gap: 14px;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ficha-dados {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .ficha-dados dd {
+    margin-bottom: 10px;
+  }
+
+  .ficha-dados dt {
+    font-weight: 650;
+  }
+
+  .trilha-passos {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-left: 4px;
+  }
+
+  .trilha-passo {
+    position: relative;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    padding: 4px 0;
+  }
+
+  .trilha-passo:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    top: 25px;
+    bottom: -8px;
+    width: 2px;
+    background: var(--border);
+  }
+
+  .trilha-passo.feita:not(:last-child)::after {
+    background: var(--accent);
+  }
+
+  .trilha-barra {
+    position: relative;
+    z-index: 1;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+  }
+
+  .trilha-passo.feita .trilha-barra,
+  .trilha-passo.atual .trilha-barra {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .trilha-passo.atual .trilha-barra {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  .trilha-nome {
+    font-size: .88rem;
+  }
+
+  .linha-tempo {
+    padding-left: 18px;
+    gap: 12px;
+  }
+
+  .evento {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .evento::before {
+    left: -25px;
+    top: 16px;
+    width: 10px;
+    height: 10px;
+  }
+
+  .evento-topo {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+    font-size: .82rem;
+  }
+
+  .agenda-calendario {
+    padding: 10px;
+  }
+
+  .agenda-calendario-topo {
+    gap: 6px;
+  }
+
+  .agenda-calendario-topo h2 {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 1.05rem;
+  }
+
+  .agenda-calendario-topo .calendario-nav {
+    flex: 0 0 34px;
+    display: grid;
+    place-items: center;
+  }
+
+  .calendario-dias-semana span {
+    padding: 7px 1px;
+    text-align: center;
+    font-size: .62rem;
+  }
+
+  .calendario-celula {
+    min-height: 58px;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 5px 1px;
+  }
+
+  .calendario-numero {
+    font-size: .76rem;
+  }
+
+  .calendario-sessao,
+  .calendario-comissoes,
+  .calendario-mais {
+    display: none;
+  }
+
+  .calendario-ponto {
+    width: 5px;
+    height: 5px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .calendario-legenda {
+    font-size: .7rem;
+    line-height: 1.5;
+  }
+
+  .agenda-controles {
+    gap: 8px;
+  }
+
+  .agenda-controles .segmentado {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .agenda-controles .segmentado a {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+    text-align: center;
+  }
+
+  .site-header {
+    position: relative;
+  }
+
+  .navbar {
+    justify-content: flex-start;
+    padding-block: 8px;
+  }
+
+  .wordmark {
+    font-size: 1.12rem;
+  }
+
+  .wordmark-logo {
+    width: 40px;
+  }
+
+  .faixa-linha {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    font-size: .72rem;
+  }
+
+  .rodape {
+    padding-top: 28px;
+    padding-bottom: 30px;
+    gap: 22px;
+  }
+
+  .site-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .site-nav a {
+    font-size: clamp(.55rem, 2.2vw, .64rem);
+  }
+
+  .legis-masthead {
+    padding: 22px 16px;
+  }
+
+  .legis-masthead h1 {
+    font-size: clamp(2.35rem, 11vw, 3.6rem);
+    overflow-wrap: normal;
+  }
+
+  .legis-question {
+    grid-template-columns: 26px minmax(0, 1fr);
+  }
+
+  .legis-question p {
+    font-size: .84rem;
+  }
+
+  .legis-impact-callout {
+    padding: 20px 16px;
+  }
+
+  .quem-decide-teia {
+    margin-inline: -14px;
+    width: calc(100% + 28px);
+  }
+
+  .quem-decide-painel {
+    padding: 16px;
+  }
+
+  .painel-ligacoes li {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .mapa-svg {
+    max-height: none;
+  }
+
+  .busca,
+  .busca-campo {
+    width: 100%;
+    max-width: none;
+  }
+
+  .busca .btn {
+    width: 100%;
+  }
+
+  .paginacao {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .container {
+    padding-inline: 12px;
+  }
+
+  .card {
+    padding: 13px;
+  }
+
+  .site-nav {
+    left: 6px;
+    right: 6px;
+    padding: 5px;
+    gap: 1px;
+  }
+
+  .site-nav a {
+    font-size: .54rem;
+  }
+
+  .calendario-celula {
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evento,
+  .calendario-celula {
+    transition: none;
+  }
 }

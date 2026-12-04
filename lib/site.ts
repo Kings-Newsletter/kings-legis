@@ -9,9 +9,9 @@ export const site = {
   logo: "/brand/logo-kings-legis.png",
   brandMark: "/brand/icon-kings-legis.png",
   icon: "/favicon.png",
-  tagline: "Cada decisão do Congresso, da proposta à lei",
+  tagline: "Entenda quem decide e o que muda na sua vida",
   description:
-    "Acompanhe em que etapa está cada proposição, o que entra em pauta na Câmara e no Senado e quem decide, com a fonte oficial em cada item.",
+    "Entenda quem decide, como as decisões públicas acontecem e o que pode mudar no seu cotidiano. Contexto, tramitação e fontes oficiais.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://kingsnewsletter.com",
   newsletterUrl: process.env.NEXT_PUBLIC_NEWSLETTER_URL ?? "https://kingsnewsletter.com",
   editorialEmail: process.env.NEXT_PUBLIC_EDITORIAL_EMAIL ?? "contact@kingsnewsletter.com",
