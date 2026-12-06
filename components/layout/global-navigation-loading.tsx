@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/src/compat/navigation";
 
 import { CarregandoLogo } from "@/components/carregando-logo";
 

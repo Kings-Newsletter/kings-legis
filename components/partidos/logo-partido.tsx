@@ -16,7 +16,6 @@ export function LogoPartido({ sigla, cor, tamanho = "medio" }: { sigla: string; 
   }
   return (
     <span className={logo.escuro ? `${classe} logo-partido-escuro` : classe} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={logo.src} alt="" loading="lazy" decoding="async" title={PARTIDOS[sigla]?.nome ?? sigla} />
     </span>
   );

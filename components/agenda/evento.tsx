@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/src/compat/link";
 
 import type { EventoAgenda } from "@/lib/legis/agenda";
 

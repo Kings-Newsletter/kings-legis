@@ -15,7 +15,7 @@ const SITE = "https://www.camara.leg.br";
 async function pagina(url: string): Promise<string> {
   const r = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; KingsLegis/1.0)", Accept: "text/html" },
-    next: { revalidate: UM_DIA },
+    cacheTtl: UM_DIA,
     signal: AbortSignal.timeout(20000),
   });
   if (!r.ok) throw new Error(`camara.leg.br respondeu ${r.status}`);

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "@/src/types/metadata";
 
 import { RankingPoliticos } from "@/components/representantes/ranking-politicos";
 import { absoluteUrl } from "@/lib/site";

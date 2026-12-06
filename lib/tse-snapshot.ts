@@ -2,7 +2,7 @@ import "server-only";
 
 import { parse } from "csv-parse";
 import { Readable } from "node:stream";
-import { unstable_cache } from "next/cache";
+import { unstable_cache } from "@/src/compat/cache";
 
 import type { Cargo, Parlamentar } from "./parlamentares";
 import { ELEICAO_2022, ELEICAO_2026, nomeProprio, UFS } from "./tse";

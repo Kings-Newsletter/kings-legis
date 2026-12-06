@@ -1,5 +1,4 @@
-import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import type { Metadata, Viewport } from "@/src/types/metadata";
 import type { ReactNode } from "react";
 
 import { ComposicaoProvider } from "@/components/composicao-contexto";
@@ -11,30 +10,6 @@ import { buscarComposicao } from "@/lib/composicao";
 import { site } from "@/lib/site";
 
 import "./globals.css";
-
-const ibmPlexSans = localFont({
-  src: "../public/fonts/ibm-plex-sans-latin-wght-normal.woff2",
-  variable: "--font-ibm-plex-sans",
-  weight: "100 700",
-  display: "swap",
-});
-
-const spaceGrotesk = localFont({
-  src: "../public/fonts/space-grotesk-latin-wght-normal.woff2",
-  variable: "--font-space-grotesk",
-  weight: "300 700",
-  display: "swap",
-});
-
-const ibmPlexMono = localFont({
-  src: [
-    { path: "../public/fonts/ibm-plex-mono-latin-400-normal.woff2", weight: "400" },
-    { path: "../public/fonts/ibm-plex-mono-latin-500-normal.woff2", weight: "500" },
-  ],
-  variable: "--font-ibm-plex-mono",
-  display: "swap",
-});
-
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -73,7 +48,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const composicao = await buscarComposicao();
 
   return (
-    <html lang={site.lang} className={`${ibmPlexSans.variable} ${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
+    <html lang={site.lang}>
       <body>
         <a href="#conteudo" className="skip-link">
           Pular para o conteúdo

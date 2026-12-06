@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/src/compat/link";
 
 import { useComposicao } from "@/components/composicao-contexto";
 import { formatarConsulta } from "@/lib/bancadas";

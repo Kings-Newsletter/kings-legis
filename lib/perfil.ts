@@ -1,6 +1,6 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
+import { unstable_cache } from "@/src/compat/cache";
 
 import { COR_PARTIDO } from "./bancadas";
 import {
@@ -606,7 +606,7 @@ export function perfilBasicoTse(
 async function obter<T>(url: string, revalidate = SEIS_HORAS, espera = 20000): Promise<{ dados: T; headers: Headers }> {
   const r = await fetch(url, {
     headers: { Accept: "application/json" },
-    next: { revalidate },
+    cacheTtl: revalidate,
     signal: AbortSignal.timeout(espera),
   });
   if (!r.ok) throw new Error(`${new URL(url).host} respondeu ${r.status}`);

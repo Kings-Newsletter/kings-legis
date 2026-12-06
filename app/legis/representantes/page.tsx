@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import type { Metadata } from "@/src/types/metadata";
+import Link from "@/src/compat/link";
 
 import { QuemDecide } from "@/components/quem-decide/quem-decide";
 import { absoluteUrl } from "@/lib/site";

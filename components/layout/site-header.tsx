@@ -1,5 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/src/compat/image";
+import Link from "@/src/compat/link";
 
 import { SiteNavigation } from "@/components/layout/site-navigation";
 import { formatarConsulta } from "@/lib/bancadas";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/src/compat/link";
 
 import { ResumoCongresso } from "@/components/home/resumo-congresso";
 

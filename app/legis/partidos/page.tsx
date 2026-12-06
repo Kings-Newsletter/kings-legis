@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "@/src/types/metadata";
 
 import { PaginaPartidos } from "@/components/partidos/pagina-partidos";
 import { absoluteUrl } from "@/lib/site";

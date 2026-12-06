@@ -176,7 +176,6 @@ export function DiretorioPoliticos({ lugar, pessoas, nota }: Props) {
 function Pessoa({ p }: { p: Parlamentar }) {
   const conteudo = (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={p.foto} alt="" loading="lazy" width={72} height={72} />
       <span className="pessoa-nome">{p.nome}</span>
       <span className="pessoa-cargo">
@@ -205,7 +204,6 @@ export function QuemGoverna({ titulo, pessoas, nota }: { titulo: string; pessoas
         {pessoas.map((p) => (
           <li key={p.id}>
             <button type="button" className="governa-botao" onClick={() => abrirPolitico(p)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.foto} alt="" loading="lazy" />
               <span className="pessoa-nome">{p.nome}</span>
               <span className="pessoa-cargo">

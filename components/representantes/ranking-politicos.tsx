@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/src/compat/link";
 
 import { Escolha, type Opcao } from "@/components/filtros/escolha";
 import { Variacao } from "@/components/ranking/perfil-ranking";
@@ -326,7 +326,6 @@ export function RankingPoliticos() {
                       <Variacao valor={pessoa.variacao} compacto />
                     </span>
                     {pessoa.foto ? (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <img src={pessoa.foto} alt="" loading="lazy" width={56} height={56} />
                     ) : (
                       <span className="ranking-avatar" aria-hidden="true">{pessoa.nome.slice(0, 1)}</span>

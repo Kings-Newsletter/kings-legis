@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "@/src/types/metadata";
 
 import { formatarConsulta } from "@/lib/bancadas";
 import { buscarComposicao } from "@/lib/composicao";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/src/compat/link";
 
 import { CASA_LABEL, dataBr, identificacao, urlProposicao } from "@/lib/legis/catalogo";
 import type { ItemLista } from "@/lib/legis/proposicoes";

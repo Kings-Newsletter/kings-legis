@@ -1,6 +1,6 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
+import { unstable_cache } from "@/src/compat/cache";
 
 import type { LinhaMunicipal } from "./municipais";
 import { CARGOS_MUNICIPAIS } from "./municipais";

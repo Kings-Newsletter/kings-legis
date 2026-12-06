@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import type { Metadata } from "@/src/types/metadata";
+import Link from "@/src/compat/link";
+import { notFound, permanentRedirect } from "@/src/compat/navigation";
 
 import { PerfilRankingConteudo } from "@/components/ranking/perfil-ranking";
 import { buscarDetalheRankingOficial } from "@/lib/ranking";
@@ -56,7 +56,6 @@ export default async function PaginaPerfilRanking(props: Props) {
       <header className="rk-hero">
         <div className="rk-identidade">
           {perfil.foto ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img className="rk-foto" src={perfil.foto} alt={`Foto de ${perfil.nome}`} width={112} height={112} />
           ) : (
             <span className="rk-foto rk-foto-vazia" aria-hidden="true">{perfil.nome.slice(0, 1)}</span>

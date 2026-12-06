@@ -71,7 +71,7 @@ function ehCatalogo(valor: unknown): valor is OpcaoCatalogo[] {
 async function buscarCatalogo(tipo: "ufs" | "partidos") {
   const resposta = await fetch(`${BASE_CATALOGO}/${tipo}`, {
     headers: { Accept: "application/json" },
-    next: { revalidate: 60 * 60 * 24 },
+    cacheTtl: 60 * 60 * 24,
   });
   if (!resposta.ok) throw new Error(`Catálogo ${tipo} respondeu ${resposta.status}.`);
   const json: unknown = await resposta.json();

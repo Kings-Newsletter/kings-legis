@@ -1,6 +1,6 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
+import { unstable_cache } from "@/src/compat/cache";
 
 import { MINISTROS_TSE_ATUAIS, TRIBUNAIS_SUPERIORES, type MinistroTseAtual } from "./justica";
 import { blocoTemplate, limparWiki, separarCampos, wikipedia } from "./wikipedia";

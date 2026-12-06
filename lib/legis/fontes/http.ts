@@ -43,7 +43,7 @@ export async function getJson<T>(url: string, revalidar: number): Promise<{ dado
       r = await naVez(host, () =>
         fetch(url, {
           headers: { Accept: "application/json" },
-          next: { revalidate: revalidar },
+          cacheTtl: revalidar,
           signal: AbortSignal.timeout(15_000),
         }),
       );

@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import type { Metadata } from "@/src/types/metadata";
+import Link from "@/src/compat/link";
 
 import { EventoDaAgenda } from "@/components/agenda/evento";
 import {
