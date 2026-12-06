@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import type { Metadata } from "@/src/types/metadata";
+import Link from "@/src/compat/link";
+import { notFound, permanentRedirect } from "@/src/compat/navigation";
 
 import { LogoPartido } from "@/components/partidos/logo-partido";
 import { SobrePartido } from "@/components/partidos/sobre-partido";
@@ -268,7 +268,6 @@ function Pessoas({ lista, cor }: { lista: Parlamentar[]; cor: string }) {
       {lista.map((p) => (
         <li key={p.id}>
           <Link className="pessoa" href={`/legis/politico/${encodeURIComponent(p.id)}`} style={{ borderTopColor: cor }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p.foto} alt="" loading="lazy" width={72} height={72} />
             <span className="pessoa-nome">{p.nome}</span>
             <span className="pessoa-cargo">

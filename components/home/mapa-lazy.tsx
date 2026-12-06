@@ -1,6 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import dynamic from "@/src/compat/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { CarregandoLogo } from "@/components/carregando-logo";

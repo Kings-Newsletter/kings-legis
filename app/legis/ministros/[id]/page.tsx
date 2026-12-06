@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import type { Metadata } from "@/src/types/metadata";
+import Link from "@/src/compat/link";
+import { notFound, permanentRedirect } from "@/src/compat/navigation";
 
 import { AbasPerfil, type AbaPerfil } from "@/components/ranking/abas-perfil";
 import {
@@ -142,7 +142,6 @@ export default async function PaginaMinistro({ params }: Props) {
           <li key={c.id}>
             <Link className="pessoa" href={`/legis/ministros/${c.id}`}>
               {c.foto ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={c.foto} alt="" loading="lazy" width={72} height={72} />
               ) : (
                 <span className="pessoa-sem-foto" aria-hidden="true">{iniciais(c.nome)}</span>
@@ -175,7 +174,6 @@ export default async function PaginaMinistro({ params }: Props) {
       <header className="rk-hero politico-hero ministro-hero">
         <div className="rk-identidade">
           {foto ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img className="rk-foto" src={foto} alt={`Foto de ${m.nome}`} width={112} height={112} />
           ) : (
             <span className="rk-foto rk-foto-vazia" aria-hidden="true">{iniciais(m.nome)}</span>

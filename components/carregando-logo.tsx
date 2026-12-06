@@ -8,7 +8,6 @@ export function CarregandoLogo({ rotulo = "Carregando", tamanho = 88 }: { rotulo
   return (
     <div className="carregando-logo" role="status" aria-live="polite">
       <span className="carregando-logo-marca" style={{ width: tamanho, height: Math.round(tamanho * 0.42) }} aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={site.brandMark} alt="" width={tamanho} height={Math.round(tamanho * 0.42)} />
         <span
           className="carregando-logo-brilho"

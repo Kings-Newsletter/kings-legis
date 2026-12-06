@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/src/compat/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { ArcoPartidos } from "@/components/home/arco-partidos";

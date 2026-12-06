@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import type { Metadata } from "@/src/types/metadata";
+import Link from "@/src/compat/link";
+import { notFound } from "@/src/compat/navigation";
 
 import { AbasPerfil, type AbaPerfil } from "@/components/ranking/abas-perfil";
 import { descricaoCampo } from "@/lib/ideologia";
@@ -726,7 +726,6 @@ function Cabecalho({ p }: { p: Perfil }) {
   return (
     <header className="rk-hero politico-hero" style={{ ["--partido" as string]: p.cor }}>
       <div className="rk-identidade">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="rk-foto" src={p.foto} alt={`Foto de ${p.nome}`} width={112} height={112} />
         <div className="rk-identidade-texto">
           <span className="eyebrow">{p.cargo}</span>

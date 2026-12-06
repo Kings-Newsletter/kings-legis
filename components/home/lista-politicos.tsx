@@ -24,7 +24,6 @@ export function ListaPoliticos({ titulo, pessoas, mostrarUf = false, nota }: Pro
           <li key={p.id}>
             <button type="button" className="politico" onClick={() => abrirPolitico(p)}>
               {/* Fotos oficiais da Câmara e do Senado. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.foto} alt="" loading="lazy" width={44} height={44} className="politico-foto" />
               <span className="politico-texto">
                 <span className="politico-nome">{p.nome}</span>

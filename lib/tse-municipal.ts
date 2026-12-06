@@ -2,7 +2,7 @@ import "server-only";
 
 import { parse } from "csv-parse";
 import { Readable } from "node:stream";
-import { unstable_cache } from "next/cache";
+import { unstable_cache } from "@/src/compat/cache";
 
 import { CARGOS_MUNICIPAIS, type GrupoMunicipal, type LinhaMunicipal } from "./municipais";
 import { nomeProprio, UFS } from "./tse";

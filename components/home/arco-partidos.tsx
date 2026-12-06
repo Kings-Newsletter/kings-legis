@@ -299,7 +299,6 @@ export function ArcoPartidos({ titulo, casas }: Props) {
             style={{ left: ponto.x, top: ponto.y < 120 ? ponto.base : ponto.y, borderColor: pessoaFoco.cor }}
             role="status"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={pessoaFoco.pessoa.foto} alt="" width={48} height={48} style={{ borderColor: pessoaFoco.cor }} />
             <span className="minicard-texto">
               <span className="minicard-nome">{pessoaFoco.pessoa.nome}</span>

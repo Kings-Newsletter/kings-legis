@@ -48,7 +48,7 @@ async function noticiasDe(t: Tribunal): Promise<NoticiaTribunal[]> {
       Accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.8",
       "Accept-Language": "pt-BR",
     },
-    next: { revalidate: 60 * 30 },
+    cacheTtl: 60 * 30,
     signal: AbortSignal.timeout(25000),
   });
   if (!r.ok) throw new Error(`${TRIBUNAIS[t].sigla} respondeu ${r.status}`);

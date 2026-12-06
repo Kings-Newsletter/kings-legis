@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/src/compat/link";
 
 import { formatarConsulta } from "@/lib/bancadas";
 import { buscarComposicao } from "@/lib/composicao";

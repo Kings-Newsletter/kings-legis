@@ -47,7 +47,7 @@ async function aquecerPerfis(): Promise<Etapa[]> {
 
 export async function GET(request: Request) {
   const segredo = process.env.CRON_SECRET;
-  const emDesenvolvimento = process.env.NODE_ENV !== "production";
+  const emDesenvolvimento = process.env.NODE_ENV === "development";
   if (segredo ? request.headers.get("authorization") !== `Bearer ${segredo}` : !emDesenvolvimento) {
     return Response.json({ erro: "Não autorizado." }, { status: 401 });
   }

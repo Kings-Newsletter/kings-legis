@@ -93,7 +93,7 @@ const dataSite = (d: string) => d.split("-").reverse().join("-");
 async function lerSecao(data: string, secao: string, revalidar: number): Promise<{ atos: AtoBruto[]; numero: string | null }> {
   const r = await fetch(`${SITE}/leiturajornal?data=${dataSite(data)}&secao=${secao}`, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; KingsRadar/1.0)", Accept: "text/html" },
-    next: { revalidate: revalidar },
+    cacheTtl: revalidar,
     signal: AbortSignal.timeout(30000),
   });
   if (!r.ok) throw new Error(`in.gov.br respondeu ${r.status}`);

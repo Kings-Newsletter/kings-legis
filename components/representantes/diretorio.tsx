@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/src/compat/link";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { Escolha, type Opcao } from "@/components/filtros/escolha";
@@ -860,7 +860,6 @@ export function DiretorioRepresentantes({ cargo: cargoExterno, aoMudarCargo }: P
               <li key={p.id}>
                 <Link className="pessoa" href={p.perfil ?? `/legis/politico/${encodeURIComponent(p.id)}`}>
                   {p.foto ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.foto} alt="" loading="lazy" width={72} height={72} />
                   ) : (
                     <span className="pessoa-sem-foto" aria-hidden="true">

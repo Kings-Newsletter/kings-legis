@@ -1,0 +1,6 @@
+DISPLAY_NAME=King's Legis
+DESCRIPTION=Portal sobre o Legislativo brasileiro
+LANGUAGE=node
+MEMORY=1024
+VERSION=recommended
+CUSTOM_COMMAND=npm run build && npm start

@@ -166,7 +166,7 @@ export async function consultarRankingOficial(consulta: ConsultaRanking): Promis
 
   const resposta = await fetch(`${BASE_RANKING}?${parametros}`, {
     headers: { Accept: "application/json" },
-    next: { revalidate: 60 * 15 },
+    cacheTtl: 60 * 15,
     signal: AbortSignal.timeout(20000),
   });
   if (!resposta.ok) throw new Error(`Ranking dos Políticos respondeu ${resposta.status}.`);

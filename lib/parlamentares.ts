@@ -67,7 +67,7 @@ async function deputados(): Promise<{ lista: Parlamentar[]; consultadoEm: Date }
   for (let pagina = 1; pagina <= 8; pagina++) {
     const r = await fetch(
       `https://dadosabertos.camara.leg.br/api/v2/deputados?itens=100&pagina=${pagina}&ordem=ASC&ordenarPor=nome`,
-      { headers: { Accept: "application/json" }, next: { revalidate: SEIS_HORAS } },
+      { headers: { Accept: "application/json" }, cacheTtl: SEIS_HORAS },
     );
     if (!r.ok) throw new Error(`Câmara respondeu ${r.status}`);
     if (pagina === 1) consultadoEm = horaDaResposta(r);
@@ -127,7 +127,7 @@ function afastadoHoje(s: SenadorApi, hoje: string): boolean {
 async function senadores(): Promise<{ lista: Parlamentar[]; consultadoEm: Date }> {
   const r = await fetch("https://legis.senado.leg.br/dadosabertos/senador/lista/atual.json", {
     headers: { Accept: "application/json" },
-    next: { revalidate: SEIS_HORAS },
+    cacheTtl: SEIS_HORAS,
   });
   if (!r.ok) throw new Error(`Senado respondeu ${r.status}`);
   const json = (await r.json()) as {

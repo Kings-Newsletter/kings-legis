@@ -1,4 +1,4 @@
-import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "@/src/types/metadata";
 
 import { PARTIDOS_PAGINA } from "@/lib/partido-dados";
 import { slugPartido } from "@/lib/partido-slug";

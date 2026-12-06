@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/src/compat/link";
 import { useEffect, useRef, useState } from "react";
 
 import { EVENTO_ABRIR_POLITICO, urlPolitico } from "@/lib/abrir-politico";
@@ -73,7 +73,6 @@ export function PopupPolitico() {
           ×
         </button>
         <div className="popup-topo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={pessoa.foto} alt="" width={96} height={96} />
           <div>
             <p className="popup-cargo">

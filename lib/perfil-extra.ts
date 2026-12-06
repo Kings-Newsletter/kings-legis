@@ -1,6 +1,6 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
+import { unstable_cache } from "@/src/compat/cache";
 
 import { beneficiosDeputado, pessoalGabineteDeputado, remuneracaoMensalDeputado } from "./camara-paginas";
 import type { Bloco, Link } from "./perfil";
@@ -201,7 +201,7 @@ const listaDe = <T>(j: unknown): T[] => {
 async function json<T>(url: string, revalidate: number | false = UM_DIA, espera = 30000): Promise<T> {
   const r = await fetch(url, {
     headers: { Accept: "application/json" },
-    ...(revalidate === false ? { cache: "no-store" as const } : { next: { revalidate } }),
+    ...(revalidate === false ? { cache: "no-store" as const } : { cacheTtl: revalidate }),
     signal: AbortSignal.timeout(espera),
   });
   if (!r.ok) throw new Error(`${new URL(url).host} respondeu ${r.status}`);
@@ -606,7 +606,7 @@ export async function emendasDoParlamentar(nome: string): Promise<Bloco<Emendas>
         const r = await fetch(
           // A API só acha o autor em maiúsculas e sem acento ("TALIRIA PETRONE").
           `https://api.portaldatransparencia.gov.br/api-de-dados/emendas?nomeAutor=${encodeURIComponent(autor)}&ano=${ano}&pagina=${pagina}`,
-          { headers: { Accept: "application/json", "chave-api-dados": chave }, next: { revalidate: UM_DIA }, signal: AbortSignal.timeout(30000) },
+          { headers: { Accept: "application/json", "chave-api-dados": chave }, cacheTtl: UM_DIA, signal: AbortSignal.timeout(30000) },
         );
         if (!r.ok) throw new Error(`Portal da Transparência respondeu ${r.status}`);
         const lote = (await r.json()) as Record<string, unknown>[];

@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import type { Metadata } from "@/src/types/metadata";
+import Link from "@/src/compat/link";
+import { notFound } from "@/src/compat/navigation";
 
 import { SeloEstagio, TrilhaEstagio } from "@/components/proposicoes/estagio";
 import { ItemProposicao } from "@/components/proposicoes/item-proposicao";

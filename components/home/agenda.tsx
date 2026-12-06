@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/src/compat/link";
 import { useState } from "react";
 
 import { EventoDaAgenda } from "@/components/agenda/evento";
