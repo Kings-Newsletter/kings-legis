@@ -3,6 +3,7 @@ import "server-only";
 import { unstable_cache } from "@/src/compat/cache";
 
 import { consultarRankingOficial, corrigirTextoRanking } from "./ranking";
+import { fotoLocal } from "@/lib/foto-local";
 
 /**
  * Perfil completo de um parlamentar no Ranking dos Políticos (ranking.org.br):
@@ -507,7 +508,7 @@ async function carregarPerfil(slug: string): Promise<PerfilRanking | null> {
     partidoSigla: texto(dados.partido_sigla),
     partidoNome: texto(dados.partido_nome),
     situacao: texto(dados.situacao),
-    foto: textoOuNulo(dados.url_foto),
+    foto: fotoLocal(textoOuNulo(dados.url_foto)),
     email: textoOuNulo(dados.email),
     telefone: telefone ? (/^\(\d{2}\)/.test(telefone) ? telefone : `(61) ${telefone}`) : null,
     redes,

@@ -2,6 +2,7 @@ import type { Metadata } from "@/src/types/metadata";
 import Link from "@/src/compat/link";
 
 import { QuemDecide } from "@/components/quem-decide/quem-decide";
+import { buscarParlamentaresComData } from "@/lib/parlamentares";
 import { absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: absoluteUrl("/legis/representantes") },
 };
 
-export default function Representantes() {
+export default async function Representantes() {
+  const dados = await buscarParlamentaresComData().catch(() => ({ parlamentares: [], consultadoEm: new Date() }));
   return (
     <div className="container pagina pagina-representantes">
       <span className="eyebrow">Quem decide</span>
@@ -20,7 +22,7 @@ export default function Representantes() {
         Cada fio liga quem elege, indica, fiscaliza ou julga quem. Clique em um cargo para entender o que ele faz, como
         faz e por que existe, e veja abaixo as pessoas que o ocupam hoje.
       </p>
-      <QuemDecide />
+      <QuemDecide parlamentaresInicial={dados.parlamentares} />
       <p className="muted small">
         Procura uma avaliação de desempenho? Veja a{" "}
         <Link href="/legis/ranking">nota publicada pelo Ranking dos Políticos</Link>, entidade independente.

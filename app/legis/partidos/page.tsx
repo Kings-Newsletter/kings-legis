@@ -1,6 +1,8 @@
 import type { Metadata } from "@/src/types/metadata";
 
 import { PaginaPartidos } from "@/components/partidos/pagina-partidos";
+import { buscarParlamentaresComData } from "@/lib/parlamentares";
+import { ESTADOS } from "@/lib/brasil";
 import { absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -10,7 +12,11 @@ export const metadata: Metadata = {
   alternates: { canonical: absoluteUrl("/legis/partidos") },
 };
 
-export default function Partidos() {
+export default async function Partidos({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const parametros = searchParams ? await searchParams : {};
+  const ufParametro = typeof parametros.uf === "string" ? parametros.uf.toUpperCase() : "";
+  const ufInicial = ESTADOS.some((estado) => estado.uf === ufParametro) ? ufParametro : "";
+  const dados = await buscarParlamentaresComData().catch(() => ({ parlamentares: [], consultadoEm: new Date() }));
   return (
     <div className="container pagina pagina-partidos">
       <span className="eyebrow">King&apos;s Legis</span>
@@ -20,7 +26,7 @@ export default function Partidos() {
         de um deputado ou senador: passe o mouse para ver quem está nela, toque em esquerda, centro, direita ou num
         partido para ver só aquelas cadeiras, ou escolha um estado.
       </p>
-      <PaginaPartidos />
+      <PaginaPartidos pessoasIniciais={dados.parlamentares} ufInicial={ufInicial} />
     </div>
   );
 }

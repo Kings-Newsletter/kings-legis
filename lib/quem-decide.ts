@@ -86,9 +86,9 @@ export interface Ligacao {
 export const RAIO = { federal: 140, estadual: 228, municipal: 305, poder: 352 } as const;
 
 export const PODERES: Record<Poder, { nome: string; cor: string; angulo: number }> = {
-  legislativo: { nome: "Legislativo", cor: "#34a89a", angulo: -90 },
-  executivo: { nome: "Executivo", cor: "#e0a83a", angulo: 150 },
-  judiciario: { nome: "Judiciário", cor: "#8c8fe8", angulo: 30 },
+  legislativo: { nome: "Legislativo", cor: "#2b7a6f", angulo: -90 },
+  executivo: { nome: "Executivo", cor: "#9a6512", angulo: 150 },
+  judiciario: { nome: "Judiciário", cor: "#5a5fc4", angulo: 30 },
 };
 
 export const NOS: NoTeia[] = [

@@ -12,7 +12,8 @@
     "dev": "npm run build && node --watch dist/server/server.js",
     "build": "node build.mjs",
     "start": "node dist/server/server.js",
-    "typecheck": "node build-routes.mjs && tsc --noEmit"
+    "typecheck": "node build-routes.mjs && tsc --noEmit",
+    "cache:aquecer": "node scripts/aquecer-cache.mjs"
   },
   "dependencies": {
     "@svg-maps/brazil": "2.0.0",

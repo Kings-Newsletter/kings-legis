@@ -1,3 +1,6 @@
+import { getJson } from "@/lib/legis/fontes/http";
+import { fotoLocal } from "@/lib/foto-local";
+
 /**
  * Deputados federais e senadores em exercício, das APIs oficiais da Câmara e do
  * Senado. Usado pela composição do Congresso (lib/composicao.ts) e pela rota
@@ -48,8 +51,8 @@ export interface Parlamentar {
 export const SEIS_HORAS = 60 * 60 * 6;
 
 /** Hora em que a fonte respondeu, pelo cabeçalho Date da resposta (fica guardado no cache). */
-function horaDaResposta(r: Response): Date {
-  const d = new Date(r.headers.get("date") ?? "");
+function horaDaResposta(headers: Headers): Date {
+  const d = new Date(headers.get("date") ?? "");
   return Number.isNaN(d.getTime()) ? new Date() : d;
 }
 
@@ -65,13 +68,11 @@ async function deputados(): Promise<{ lista: Parlamentar[]; consultadoEm: Date }
   const todos: DeputadoApi[] = [];
   let consultadoEm = new Date();
   for (let pagina = 1; pagina <= 8; pagina++) {
-    const r = await fetch(
+    const { dados: json, headers } = await getJson<{ dados: DeputadoApi[] }>(
       `https://dadosabertos.camara.leg.br/api/v2/deputados?itens=100&pagina=${pagina}&ordem=ASC&ordenarPor=nome`,
-      { headers: { Accept: "application/json" }, cacheTtl: SEIS_HORAS },
+      SEIS_HORAS,
     );
-    if (!r.ok) throw new Error(`Câmara respondeu ${r.status}`);
-    if (pagina === 1) consultadoEm = horaDaResposta(r);
-    const json = (await r.json()) as { dados: DeputadoApi[] };
+    if (pagina === 1) consultadoEm = horaDaResposta(headers);
     todos.push(...json.dados);
     if (json.dados.length < 100) break;
   }
@@ -82,7 +83,7 @@ async function deputados(): Promise<{ lista: Parlamentar[]; consultadoEm: Date }
     partido: d.siglaPartido,
     uf: d.siglaUf,
     cargo: "Deputado(a) federal",
-    foto: d.urlFoto,
+    foto: fotoLocal(d.urlFoto),
     url: `https://www.camara.leg.br/deputados/${d.id}`,
   }));
   return { lista, consultadoEm };
@@ -125,14 +126,9 @@ function afastadoHoje(s: SenadorApi, hoje: string): boolean {
 }
 
 async function senadores(): Promise<{ lista: Parlamentar[]; consultadoEm: Date }> {
-  const r = await fetch("https://legis.senado.leg.br/dadosabertos/senador/lista/atual.json", {
-    headers: { Accept: "application/json" },
-    cacheTtl: SEIS_HORAS,
-  });
-  if (!r.ok) throw new Error(`Senado respondeu ${r.status}`);
-  const json = (await r.json()) as {
+  const { dados: json, headers } = await getJson<{
     ListaParlamentarEmExercicio: { Parlamentares: { Parlamentar: SenadorApi[] } };
-  };
+  }>("https://legis.senado.leg.br/dadosabertos/senador/lista/atual.json", SEIS_HORAS);
   const hoje = hojeBrasilia();
   const lista: Parlamentar[] = json.ListaParlamentarEmExercicio.Parlamentares.Parlamentar.filter(
     (p) => !afastadoHoje(p, hoje),
@@ -144,13 +140,13 @@ async function senadores(): Promise<{ lista: Parlamentar[]; consultadoEm: Date }
     uf: s.UfParlamentar ?? m?.UfParlamentar ?? "",
     cargo: "Senador(a)",
     // O Senado publica os endereços com http://; o site é servido em https.
-    foto: s.UrlFotoParlamentar.replace(/^http:/, "https:"),
+    foto: fotoLocal(s.UrlFotoParlamentar.replace(/^http:/, "https:")),
     url: (s.UrlPaginaParlamentar ?? `https://www25.senado.leg.br/web/senadores/senador/-/perfil/${s.CodigoParlamentar}`).replace(
       /^http:/,
       "https:",
     ),
   }));
-  return { lista, consultadoEm: horaDaResposta(r) };
+  return { lista, consultadoEm: horaDaResposta(headers) };
 }
 
 export interface ListaParlamentares {

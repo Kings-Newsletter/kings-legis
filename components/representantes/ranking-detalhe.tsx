@@ -77,7 +77,7 @@ export function RankingDetalhe({ item, atualizadoEm }: Props) {
       {posicoes.length > 0 && (
         <>
           <h3>Posições e variações publicadas</h3>
-          <div className="tabela-rolagem">
+          <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
             <table className="tabela">
               <thead>
                 <tr>
@@ -103,7 +103,7 @@ export function RankingDetalhe({ item, atualizadoEm }: Props) {
       {componentes.length > 0 && (
         <>
           <h3>Composição oficial da pontuação</h3>
-          <div className="tabela-rolagem">
+          <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
             <table className="tabela">
               <thead>
                 <tr>

@@ -4,6 +4,7 @@ import { unstable_cache } from "@/src/compat/cache";
 
 import { MINISTROS_TSE_ATUAIS, TRIBUNAIS_SUPERIORES, type MinistroTseAtual } from "./justica";
 import { blocoTemplate, limparWiki, separarCampos, wikipedia } from "./wikipedia";
+import { fotoLocal } from "@/lib/foto-local";
 
 export type SiglaTribunal = "STF" | "STJ" | "TSE";
 
@@ -170,7 +171,7 @@ async function curriculoStj(codigo: string): Promise<CurriculoStj> {
   }
   const texto = textoDe(corpo);
   return {
-    foto: foto ? encodeURI(`${STJ_SITE}${decodificar(foto)}`) : null,
+    foto: fotoLocal(foto ? encodeURI(`${STJ_SITE}${decodificar(foto)}`) : null),
     feminino: /\bMinistra d[oa] Superior Tribunal/i.test(texto),
     secoes,
   };
@@ -195,7 +196,7 @@ async function fotosWikipedia(titulos: string[]): Promise<Map<string, { titulo: 
   for (const r of resposta.query?.redirects ?? []) paraOriginal.set(r.to, paraOriginal.get(r.from) ?? r.from);
   for (const p of resposta.query?.pages ?? []) {
     if (p.missing || (p.pageprops && "disambiguation" in p.pageprops)) continue;
-    resultado.set(paraOriginal.get(p.title) ?? p.title, { titulo: p.title, foto: p.thumbnail?.source ?? null });
+    resultado.set(paraOriginal.get(p.title) ?? p.title, { titulo: p.title, foto: fotoLocal(p.thumbnail?.source ?? null) });
   }
   return resultado;
 }
@@ -443,7 +444,7 @@ export const buscarBiografia = unstable_cache(
     return {
       titulo: p.title,
       url: `https://pt.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, "_"))}`,
-      foto: p.thumbnail?.source ?? null,
+      foto: fotoLocal(p.thumbnail?.source ?? null),
       resumo,
       secoes,
       campos,

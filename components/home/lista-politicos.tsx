@@ -22,7 +22,7 @@ export function ListaPoliticos({ titulo, pessoas, mostrarUf = false, nota }: Pro
       <ul className="politicos-lista">
         {pessoas.map((p) => (
           <li key={p.id}>
-            <button type="button" className="politico" onClick={() => abrirPolitico(p)}>
+            <button type="button" className="politico" data-pessoa={JSON.stringify(p)} onClick={() => abrirPolitico(p)}>
               {/* Fotos oficiais da Câmara e do Senado. */}
               <img src={p.foto} alt="" loading="lazy" width={44} height={44} className="politico-foto" />
               <span className="politico-texto">

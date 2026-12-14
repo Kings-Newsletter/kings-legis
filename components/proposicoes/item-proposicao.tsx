@@ -20,7 +20,7 @@ export function ItemProposicao({ item, compacto = false }: { item: ItemLista; co
         <Link href={urlProposicao(item._id)} className="proposicao-id">
           {identificacao(item)}
         </Link>
-        <span className="muted small">{CASA_LABEL[item.casa]}</span>
+        <span className={`casa-marca casa-${item.casa}`}>{CASA_LABEL[item.casa]}</span>
         <SeloEstagio estagio={item.estagio} />
       </div>
       <p className="proposicao-ementa">{item.ementa}</p>

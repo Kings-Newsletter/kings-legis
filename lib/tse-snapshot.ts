@@ -7,6 +7,7 @@ import { unstable_cache } from "@/src/compat/cache";
 import type { Cargo, Parlamentar } from "./parlamentares";
 import { ELEICAO_2022, ELEICAO_2026, nomeProprio, UFS } from "./tse";
 import { extrairArquivoZip, lerCorpoResposta } from "./tse-zip";
+import { fotoLocal } from "@/lib/foto-local";
 
 const CACHE_SECONDS = 60 * 60 * 20;
 const ARQUIVOS_CANDIDATOS = {
@@ -94,7 +95,7 @@ async function carregarEleitos(ano: 2022 | 2026): Promise<Parlamentar[]> {
         partido: registro.SG_PARTIDO?.trim() || "—",
         uf,
         cargo,
-        foto: `https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/${configuracao.eleicao.id}/${candidatoId}/${uf}`,
+        foto: fotoLocal(`https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/${configuracao.eleicao.id}/${candidatoId}/${uf}`),
         url: `https://divulgacandcontas.tse.jus.br/divulga/#/candidato/${ano}/${configuracao.eleicao.id}/${uf}/${candidatoId}`,
         anoEleicao: ano,
         anoInicioMandato: ano + 1,

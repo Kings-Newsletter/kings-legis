@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "@/src/compat/link";
 import { useState } from "react";
+
+import Link from "@/src/compat/link";
 
 import { EventoDaAgenda } from "@/components/agenda/evento";
 import type { CasaAgenda, EventoAgenda } from "@/lib/legis/agenda";
@@ -14,8 +15,16 @@ export interface SessoesDaCasa {
 }
 
 /** Próximas sessões do plenário na home, com a troca Câmara/Senado. Os dados vêm do servidor. */
-export function Agenda({ camara, senado }: { camara: SessoesDaCasa; senado: SessoesDaCasa }) {
-  const [casa, setCasa] = useState<CasaAgenda>("camara");
+export function Agenda({ camara, senado, casaInicial = "camara" }: { camara: SessoesDaCasa; senado: SessoesDaCasa; casaInicial?: CasaAgenda }) {
+  const [casa, setCasa] = useState<CasaAgenda>(casaInicial);
+  // Troca no lugar e mantém ?casa= no endereço (para recarregar ou compartilhar), sem recarregar.
+  const escolher = (nova: CasaAgenda) => {
+    setCasa(nova);
+    const url = new URL(window.location.href);
+    if (nova === "senado") url.searchParams.set("casa", "senado");
+    else url.searchParams.delete("casa");
+    window.history.replaceState(window.history.state, "", url);
+  };
   const dados = casa === "camara" ? camara : senado;
   const nome = casa === "camara" ? "da Câmara" : "do Senado";
 
@@ -24,10 +33,10 @@ export function Agenda({ camara, senado }: { camara: SessoesDaCasa; senado: Sess
       <div className="card-head">
         <h2 id="agenda-titulo">Agenda do plenário</h2>
         <div className="segmentado" role="group" aria-label="Casa">
-          <button type="button" aria-pressed={casa === "camara"} onClick={() => setCasa("camara")}>
+          <button type="button" data-agenda-casa="camara" aria-pressed={casa === "camara"} onClick={() => escolher("camara")}>
             Câmara
           </button>
-          <button type="button" aria-pressed={casa === "senado"} onClick={() => setCasa("senado")}>
+          <button type="button" data-agenda-casa="senado" aria-pressed={casa === "senado"} onClick={() => escolher("senado")}>
             Senado
           </button>
         </div>

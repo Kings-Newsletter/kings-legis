@@ -31,11 +31,11 @@ interface Bancada {
  * Página de partidos: o arco do Congresso (uma bolinha por pessoa, na cor do partido,
  * com a foto ao passar o mouse), filtro por estado e um cartão por partido.
  */
-export function PaginaPartidos() {
+export function PaginaPartidos({ pessoasIniciais = [], ufInicial = "" }: { pessoasIniciais: Parlamentar[]; ufInicial?: string }) {
   const DATA_CONSULTA = formatarConsulta(useComposicao().consultadoEm);
-  const [pessoas, setPessoas] = useState<Parlamentar[] | null>(null);
+  const [pessoas, setPessoas] = useState<Parlamentar[] | null>(pessoasIniciais);
   const [erro, setErro] = useState(false);
-  const [uf, setUf] = useState("");
+  const [uf, setUf] = useState(ufInicial);
   const [eleitos2026, setEleitos2026] = useState<Parlamentar[] | null>(null);
 
   useEffect(() => {
@@ -92,13 +92,22 @@ export function PaginaPartidos() {
   }
   if (!pessoas) return <p className="notice">Carregando deputados e senadores…</p>;
 
+  /** Filtra na hora e guarda o estado no endereço, para o link e o recarregar manterem o filtro. */
+  function escolherUf(valor: string) {
+    setUf(valor);
+    const url = new URL(window.location.href);
+    if (valor) url.searchParams.set("uf", valor);
+    else url.searchParams.delete("uf");
+    window.history.replaceState(null, "", url);
+  }
+
   return (
     <>
       <div className="partidos-filtro">
         <span>Estado</span>
-        <SeletorEstado valor={uf} aoEscolher={setUf} />
+        <SeletorEstado valor={uf} aoEscolher={escolherUf} />
         {uf && (
-          <button type="button" className="partidos-limpar" onClick={() => setUf("")}>
+          <button type="button" className="partidos-limpar" onClick={() => escolherUf("")}>
             Ver o Brasil todo
           </button>
         )}

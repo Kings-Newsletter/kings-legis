@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type SyntheticEvent } from "react";
+import { useId, useMemo, useRef, useState, type SyntheticEvent, type CSSProperties } from "react";
 
 import { fileirasPara, posicoes, raioPara } from "@/lib/arco";
 import { COR_PARTIDO } from "@/lib/bancadas";
@@ -187,6 +187,9 @@ export function ArcoPartidos({ titulo, casas }: Props) {
           role="group"
           aria-label={`${casa.rotulo}: ${total} cadeiras em arco, partidos da esquerda para a direita`}
           className="hemiciclo-svg arco-fotos"
+          // Fração da largura reservada a cada lado para os rótulos das pontas; em telas
+          // pequenas o CSS corta essa folga (os totais por campo aparecem logo abaixo).
+          style={{ "--arco-corte": (folgaX / (500 + 2 * (margem + folgaX))).toFixed(4) } as CSSProperties}
           onMouseLeave={() => {
             setPessoaHover(null);
             setPartidoHover(null);
@@ -249,6 +252,7 @@ export function ArcoPartidos({ titulo, casas }: Props) {
                 aria-hidden={oculta || undefined}
                 aria-label={`${a.pessoa.nome}, ${a.pessoa.partido}`}
                                 className={`cadeira cadeira-foto${recuo(a)}${emFoco ? " cadeira-destaque" : ""}`}
+                data-pessoa={JSON.stringify(a.pessoa)}
                 style={{ animationDelay: `${Math.round(a.ordem * passo)}ms` }}
                 onMouseEnter={(ev) => {
                   marcarPonto(ev);

@@ -188,7 +188,7 @@ function TabelaComposicao({ anos }: { anos: ComposicaoAno[] }) {
     { rotulo: "Nota do ano", chave: "pontuacao", grupo: "Resultado" },
   ];
   return (
-    <div className="tabela-rolagem">
+    <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
       <table className="tabela rk-tabela">
         <thead>
           <tr>
@@ -425,7 +425,7 @@ function Atuacao({ atuacao }: { atuacao: NonNullable<PerfilRanking["atuacao"]> }
         {atuacao.despesas.length > 0 && (
           <>
             <h3 className="rk-subtitulo">Lançamentos recentes</h3>
-            <div className="tabela-rolagem">
+            <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
               <table className="tabela rk-tabela">
                 <thead>
                   <tr>
