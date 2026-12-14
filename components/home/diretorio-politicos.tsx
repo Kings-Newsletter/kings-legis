@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { abrirPolitico } from "@/lib/abrir-politico";
 import { COR_PARTIDO } from "@/lib/bancadas";
@@ -52,7 +52,13 @@ export function DiretorioPoliticos({ lugar, pessoas, nota }: Props) {
   const [busca, setBusca] = useState("");
   const [grupo, setGrupo] = useState("todos");
   const [partido, setPartido] = useState("todos");
+  const [expandidas, setExpandidas] = useState<Set<string>>(() => new Set());
   const lista = useRef<HTMLDivElement>(null);
+
+  // Com filtro ativo a lista mostra todos os resultados; sem filtro, cada
+  // letra começa com uma amostra para não montar ~2 mil cartões de uma vez.
+  const filtrando = busca.trim() !== "" || grupo !== "todos" || partido !== "todos";
+  useEffect(() => setExpandidas(new Set()), [busca, grupo, partido]);
 
   const pessoasUnicas = useMemo(() => [...new Map(pessoas.map((pessoa) => [pessoa.id, pessoa])).values()], [pessoas]);
   const grupos = GRUPOS.map((g) => ({ ...g, n: pessoasUnicas.filter((p) => g.cargos.includes(p.cargo)).length })).filter(
@@ -87,7 +93,10 @@ export function DiretorioPoliticos({ lugar, pessoas, nota }: Props) {
   const irPara = (letra: string) => {
     const caixa = lista.current;
     const alvo = caixa?.querySelector<HTMLElement>(`[data-letra="${letra}"]`);
-    if (caixa && alvo) caixa.scrollTo({ top: alvo.offsetTop - caixa.offsetTop, behavior: "smooth" });
+    if (!caixa || !alvo) return;
+    // Distância medida na tela: não depende de qual ancestral é o offsetParent.
+    const topo = caixa.scrollTop + alvo.getBoundingClientRect().top - caixa.getBoundingClientRect().top;
+    caixa.scrollTo({ top: topo, behavior: "smooth" });
   };
 
   if (!pessoasUnicas.length) return null;
@@ -153,20 +162,35 @@ export function DiretorioPoliticos({ lugar, pessoas, nota }: Props) {
         {filtradas.length === 0 ? (
           <p className="muted">Ninguém com esse nome e esses filtros.</p>
         ) : (
-          [...porLetra.entries()].map(([letra, gente]) => (
-            <div key={letra} className="diretorio-grupo" data-letra={letra}>
-              <p className="diretorio-letra" aria-hidden="true">
-                {letra}
-              </p>
-              <ul>
-                {gente.map((p) => (
-                  <li key={p.id}>
-                    <Pessoa p={p} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
+          [...porLetra.entries()].map(([letra, gente]) => {
+            const tudo = filtrando || expandidas.has(letra);
+            const visiveis = tudo ? gente : gente.slice(0, 16);
+            const restantes = gente.length - visiveis.length;
+            return (
+              <div key={letra} className="diretorio-grupo" data-letra={letra}>
+                <p className="diretorio-letra" aria-hidden="true">
+                  {letra}
+                </p>
+                <ul>
+                  {visiveis.map((p) => (
+                    <li key={p.id}>
+                      <Pessoa p={p} />
+                    </li>
+                  ))}
+                </ul>
+                {restantes > 0 && (
+                  <button
+                    type="button"
+                    className="diretorio-ver-mais"
+                    onClick={() => setExpandidas((atual) => new Set(atual).add(letra))}
+                  >
+                    <span aria-hidden="true">+{restantes}</span>
+                    Ver as {gente.length} pessoas de {letra}
+                  </button>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
     </section>
@@ -188,7 +212,7 @@ function Pessoa({ p }: { p: Parlamentar }) {
     </>
   );
   return (
-    <button type="button" className="pessoa" onClick={() => abrirPolitico(p)}>
+    <button type="button" className="pessoa" data-pessoa={JSON.stringify(p)} onClick={() => abrirPolitico(p)}>
       {conteudo}
     </button>
   );
@@ -203,7 +227,7 @@ export function QuemGoverna({ titulo, pessoas, nota }: { titulo: string; pessoas
       <ul className="governa-lista">
         {pessoas.map((p) => (
           <li key={p.id}>
-            <button type="button" className="governa-botao" onClick={() => abrirPolitico(p)}>
+            <button type="button" className="governa-botao" data-pessoa={JSON.stringify(p)} onClick={() => abrirPolitico(p)}>
               <img src={p.foto} alt="" loading="lazy" />
               <span className="pessoa-nome">{p.nome}</span>
               <span className="pessoa-cargo">

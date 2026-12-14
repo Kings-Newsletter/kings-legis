@@ -1,4 +1,6 @@
 import type { Cargo, Parlamentar } from "./parlamentares";
+import { chaveNome, chaveSolta, distancia } from "./nomes";
+import { fotoLocal } from "@/lib/foto-local";
 
 /**
  * Eleitos segundo o DivulgaCandContas do TSE.
@@ -45,14 +47,7 @@ export function nomeProprio(texto: string) {
 }
 
 /** Para comparar nomes de municípios entre IBGE e TSE: sem acento, caixa ou pontuação. */
-export function chaveNome(texto: string) {
-  return texto
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, " ")
-    .trim();
-}
+export { chaveNome };
 
 /** O TSE escreve algumas siglas de outro jeito; aqui ficam iguais às da Câmara e do Senado. */
 const SIGLAS: Record<string, string> = {
@@ -105,40 +100,13 @@ export async function listarEleitos(
       partido: siglaPartido(c.partido?.sigla),
       uf,
       cargo,
-      foto: `https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/${eleicao.id}/${c.id}/${unidade}`,
+      foto: fotoLocal(`https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/${eleicao.id}/${c.id}/${unidade}`),
       url: `https://divulgacandcontas.tse.jus.br/divulga/#/candidato/${eleicao.ano}/${eleicao.id}/${unidade}/${c.id}`,
       anoEleicao: eleicao.ano,
       anoInicioMandato: eleicao.ano + 1,
       anoFimMandato: eleicao.ano + (cargo === "Senador(a)" ? 8 : 4),
     }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-}
-
-const LIGACOES = new Set(["DE", "DA", "DO", "DAS", "DOS", "D", "E"]);
-
-/** Chave mais solta: sem preposições e com grafias antigas igualadas (TH → T, Z → S, Y → I). */
-function chaveSolta(texto: string) {
-  return chaveNome(texto)
-    .split(" ")
-    .filter((p) => !LIGACOES.has(p))
-    .join(" ")
-    .replace(/TH/g, "T")
-    .replace(/Z/g, "S")
-    .replace(/Y/g, "I");
-}
-
-function distancia(a: string, b: string) {
-  const linha = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let anterior = linha[0]!;
-    linha[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const guardado = linha[j]!;
-      linha[j] = Math.min(linha[j]! + 1, linha[j - 1]! + 1, anterior + (a[i - 1] === b[j - 1] ? 0 : 1));
-      anterior = guardado;
-    }
-  }
-  return linha[b.length]!;
 }
 
 /**

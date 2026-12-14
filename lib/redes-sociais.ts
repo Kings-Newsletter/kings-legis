@@ -30,7 +30,11 @@ export function identificarRedeSocial(href: string): RedeSocial | null {
     return null;
   }
 
-  const dominio = url.hostname.replace(/^(?:www|m|mobile)\./i, "").toLowerCase();
+  // Subdomínios de idioma e de celular ("pt-br.facebook.com", "m.youtube.com", "vm.tiktok.com") contam como a rede.
+  const dominio = url.hostname
+    .toLowerCase()
+    .replace(/^(?:www|m|mobile|web|vm|business|[a-z]{2}(?:-[a-z]{2})?)\./, "")
+    .replace(/^www\./, "");
   let nome: string;
   let icone: string;
   let usuario: string | null = null;
@@ -42,7 +46,7 @@ export function identificarRedeSocial(href: string): RedeSocial | null {
     if (partes[0] && !["p", "reel", "reels", "stories", "explore"].includes(partes[0].toLowerCase())) {
       usuario = `@${partes[0]}`;
     }
-  } else if (dominio === "facebook.com" || dominio === "fb.com") {
+  } else if (dominio === "facebook.com" || dominio === "fb.com" || dominio === "fb.me") {
     nome = "Facebook";
     icone = "f";
     usuario = partes[0] && partes[0].toLowerCase() !== "profile.php" ? `@${partes[0]}` : null;
@@ -60,7 +64,7 @@ export function identificarRedeSocial(href: string): RedeSocial | null {
     nome = "TikTok";
     icone = "♪";
     usuario = partes[0]?.startsWith("@") ? partes[0] : null;
-  } else if (dominio === "threads.net") {
+  } else if (dominio === "threads.net" || dominio === "threads.com") {
     nome = "Threads";
     icone = "@";
     usuario = partes[0]?.startsWith("@") ? partes[0] : null;

@@ -52,3 +52,6 @@ skills-lock.json
 **/SKILL.md
 CLAUDE.md
 AGENTS.md
+
+# Cache em disco das fontes oficiais e das fotos
+.cache/

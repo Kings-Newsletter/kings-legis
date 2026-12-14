@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/src/compat/link";
 
 import { Escolha, type Opcao } from "@/components/filtros/escolha";
@@ -37,7 +37,7 @@ const ROTULO_RECORTE: Record<Recorte, string> = {
   casa_estado: "Posição na Casa, no estado",
 };
 
-interface RespostaRanking {
+export interface RespostaRanking {
   items: PessoaRanking[];
   pagina: number;
   recorte?: Recorte;
@@ -138,20 +138,27 @@ function ehResposta(valor: unknown): valor is RespostaRanking {
   );
 }
 
-export function RankingPoliticos() {
-  const [cargo, setCargo] = useState("todos");
-  const [uf, setUf] = useState("todos");
-  const [partido, setPartido] = useState("todos");
+export function RankingPoliticos({ respostaInicial, filtrosIniciais }: { respostaInicial: RespostaRanking | null; filtrosIniciais: { cargo: string; uf: string; partido: string; ano: string; busca: string } }) {
+  const [cargo, setCargo] = useState(filtrosIniciais.cargo);
+  const [uf, setUf] = useState(filtrosIniciais.uf);
+  const [partido, setPartido] = useState(filtrosIniciais.partido);
   // O ano corrente é o único período em que a entidade publica a variação de posições.
-  const [ano, setAno] = useState("2026");
-  const [busca, setBusca] = useState("");
-  const [pagina, setPagina] = useState(1);
+  const [ano, setAno] = useState(filtrosIniciais.ano);
+  const [busca, setBusca] = useState(filtrosIniciais.busca);
+  const [pagina, setPagina] = useState(respostaInicial?.pagina ?? 1);
   const [tentativa, setTentativa] = useState(0);
-  const [dados, setDados] = useState<RespostaRanking | null>(null);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState("");
+  const [dados, setDados] = useState<RespostaRanking | null>(respostaInicial);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState(respostaInicial ? "" : "Não foi possível carregar o ranking oficial agora.");
+
+  // Os dados do primeiro filtro já vêm do servidor; só busca de novo quando algo muda.
+  const usarDadosIniciais = useRef(respostaInicial !== null);
 
   useEffect(() => {
+    if (usarDadosIniciais.current) {
+      usarDadosIniciais.current = false;
+      return;
+    }
     let ativo = true;
     const parametros = new URLSearchParams({
       pagina: String(pagina),
@@ -219,15 +226,21 @@ export function RankingPoliticos() {
     setPagina(1);
   }
 
+  function urlPagina(numero: number) {
+    const parametros = new URLSearchParams({ pagina: String(numero), cargo, uf, partido, ano, busca: busca.trim() });
+    return `/legis/ranking?${parametros}`;
+  }
+
   return (
     <div className="ranking-conteudo">
       <section className="lugar-bloco" aria-labelledby="ranking-filtros-titulo">
         <h2 id="ranking-filtros-titulo">Filtrar classificação</h2>
-        <div className="ranking-filtros">
+        <form className="ranking-filtros" action="/legis/ranking" method="get" onSubmit={(event) => event.preventDefault()}>
           <label>
             <span>Buscar parlamentar</span>
             <input
               type="search"
+              name="busca"
               value={busca}
               onChange={(event) => mudarFiltro(setBusca, event.target.value)}
               placeholder="Digite o nome"
@@ -262,7 +275,7 @@ export function RankingPoliticos() {
             valor={ano}
             aoEscolher={(valor) => mudarFiltro(setAno, valor)}
           />
-        </div>
+        </form>
         <p className="muted small">
           A classificação e as notas são publicadas pelo Ranking dos Políticos. O King&apos;s Legis não calcula nem altera
           pontuações. O ranking cobre deputados federais e senadores; não atribui notas a cargos municipais, estaduais ou
@@ -355,22 +368,20 @@ export function RankingPoliticos() {
 
         {dados && dados.totalPaginas > 1 && (
           <nav className="ranking-paginacao" aria-label="Paginação do ranking">
-            <button
-              type="button"
+            <Link
               className="btn btn-secundario"
-              disabled={carregando || pagina <= 1}
-              onClick={() => setPagina((valor) => Math.max(1, valor - 1))}
+              aria-disabled={carregando || pagina <= 1 || undefined}
+              href={urlPagina(Math.max(1, pagina - 1))}
             >
               Anterior
-            </button>
-            <button
-              type="button"
+            </Link>
+            <Link
               className="btn btn-secundario"
-              disabled={carregando || pagina >= dados.totalPaginas}
-              onClick={() => setPagina((valor) => Math.min(dados.totalPaginas, valor + 1))}
+              aria-disabled={carregando || pagina >= dados.totalPaginas || undefined}
+              href={urlPagina(Math.min(dados.totalPaginas, pagina + 1))}
             >
               Próxima
-            </button>
+            </Link>
           </nav>
         )}
       </section>

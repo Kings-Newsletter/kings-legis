@@ -12,7 +12,18 @@ const contar = (chaves: string[]) =>
  * 6 horas, então a visita não chama as fontes. Se as duas falharem, volta o retrato
  * de 15/11/2026, e a faixa do topo avisa.
  */
-export async function buscarComposicao(): Promise<Composicao> {
+let composicaoEmAndamento: Promise<Composicao> | undefined;
+
+export function buscarComposicao(): Promise<Composicao> {
+  if (!composicaoEmAndamento) {
+    composicaoEmAndamento = carregarComposicao().finally(() => {
+      composicaoEmAndamento = undefined;
+    });
+  }
+  return composicaoEmAndamento;
+}
+
+async function carregarComposicao(): Promise<Composicao> {
   try {
     const { parlamentares, consultadoEm } = await buscarParlamentaresComData();
     const deputados = parlamentares.filter((p) => p.cargo === "Deputado(a) federal");

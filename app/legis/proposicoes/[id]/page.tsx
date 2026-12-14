@@ -6,6 +6,7 @@ import { SeloEstagio, TrilhaEstagio } from "@/components/proposicoes/estagio";
 import { ItemProposicao } from "@/components/proposicoes/item-proposicao";
 import { CASA_COM_ARTIGO, CASA_LABEL, TIPOS, dataBr, dataHoraBr, identificacao, idDaUrl, urlProposicao } from "@/lib/legis/catalogo";
 import { urlPolitico } from "@/lib/abrir-politico";
+import { leisCitadas } from "@/lib/legis/leis-citadas";
 import { buscarProposicao, eventosDaProposicao, mesmaMateriaNaOutraCasa, origemDosDados } from "@/lib/legis/proposicoes";
 import { absoluteUrl, site } from "@/lib/site";
 import type { LegisEventTipo } from "@/lib/types";
@@ -50,7 +51,7 @@ export default async function FichaProposicao({ params }: Props) {
   }
   if (!p) notFound();
 
-  const [eventos, outras] = await Promise.all([eventosDaProposicao(p._id), mesmaMateriaNaOutraCasa(p)]);
+  const [eventos, outras, leis] = await Promise.all([eventosDaProposicao(p._id), mesmaMateriaNaOutraCasa(p), leisCitadas(p.ementa)]);
   const tipo = TIPOS.find((t) => t.sigla === p.sigla)?.nome;
   const casa = CASA_LABEL[p.casa];
   const artigo = CASA_COM_ARTIGO[p.casa];
@@ -65,9 +66,9 @@ export default async function FichaProposicao({ params }: Props) {
       </nav>
 
       <header className="ficha-cabecalho">
-        <p className="eyebrow">
-          {casa}
-          {tipo ? ` · ${tipo}` : ""}
+        <p className="ficha-casa">
+          <span className={`casa-marca casa-${p.casa}`}>{casa}</span>
+          {tipo ? <span>{tipo}</span> : null}
         </p>
         <h1>{identificacao(p)}</h1>
         <div className="ficha-estado">
@@ -88,6 +89,27 @@ export default async function FichaProposicao({ params }: Props) {
           </a>
         </p>
       </section>
+
+      {leis.length > 0 && (
+        <section className="card" aria-labelledby="leis-titulo">
+          <h2 id="leis-titulo">{leis.length === 1 ? "Lei citada na ementa" : "Leis citadas na ementa"}</h2>
+          <ul className="ficha-leis">
+            {leis.map((lei) => {
+              const mostrarEmenta = lei.ementa && lei.ementa.replace(/\.$/, "") !== lei.apelido?.replace(/\s*\(.*\)$/, "");
+              return (
+                <li key={lei.href}>
+                  <a href={lei.href} target="_blank" rel="noopener noreferrer">
+                    <strong>{lei.apelido ?? lei.rotulo}</strong>
+                    {lei.apelido && <span className="muted"> {lei.rotulo}</span>}
+                  </a>
+                  {mostrarEmenta && <p className="muted small">{lei.ementa}</p>}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="muted small">Texto completo e versões de cada lei no LexML, o acervo de normas do Congresso.</p>
+        </section>
+      )}
 
       {explicacao && (
         <section className="card ficha-explicacao" aria-labelledby="explicacao-titulo">

@@ -4,6 +4,8 @@ import { unstable_cache } from "@/src/compat/cache";
 
 import { beneficiosDeputado, pessoalGabineteDeputado, remuneracaoMensalDeputado } from "./camara-paginas";
 import type { Bloco, Link } from "./perfil";
+import { ESTADOS } from "./brasil";
+import { acharPorNome } from "./nomes";
 
 /**
  * Blocos da ficha que vêm de fontes oficiais além das APIs legislativas:
@@ -702,9 +704,16 @@ export async function candidaturaTse(opcoes: {
     } catch {
       continue;
     }
+    const eleito = (c: [number, string, string, string]) => /eleit/i.test(c[3]) && !/n[aã]o eleit/i.test(c[3]);
     const achados = civil ? lista.filter((c) => c[1] === civil) : lista.filter((c) => c[2] === urna);
-    const escolhido = achados.find((c) => /eleit/i.test(c[3]) && !/n[aã]o eleit/i.test(c[3])) ?? (achados.length === 1 ? achados[0] : undefined);
+    const escolhido = achados.find(eleito) ?? (achados.length === 1 ? achados[0] : undefined);
     if (escolhido) return { ano, eleicao, id: escolhido[0] };
+    // Grafia diferente entre a casa e o TSE (acento, letra trocada, nome abreviado): compara com
+    // tolerância, primeiro entre os eleitos, pelo nome civil e pelo de urna.
+    const parecido =
+      acharPorNome(lista.filter(eleito), opcoes.nomeCompleto ?? opcoes.nomeUrna, (c) => (opcoes.nomeCompleto ? c[1] : c[2])) ??
+      acharPorNome(lista.filter(eleito), opcoes.nomeUrna, (c) => c[2]);
+    if (parecido) return { ano, eleicao, id: parecido[0] };
   }
   return null;
 }
@@ -855,4 +864,291 @@ export async function contasCampanhaTse(c: {
         .slice(0, 10),
     },
   };
+}
+
+// ------------------------------------------------------------- Emendas Pix
+
+export interface CidadePix {
+  /** Nome para exibir, com acento: "Macapá (AP)", "Estado: Amapá". */
+  rotulo: string;
+  ente: string;
+  uf: string;
+  indicado: number;
+  transferido: number;
+  n: number;
+}
+
+export interface EmendasPix {
+  primeiroAno: number;
+  ultimoAno: number;
+  indicado: number;
+  transferido: number;
+  planos: number;
+  impedidos: number;
+  valorImpedido: number;
+  porAno: { ano: number; indicado: number; transferido: number }[];
+  porCidade: CidadePix[];
+}
+
+const TRANSFEREGOV = "https://api.transferegov.gestao.gov.br/transferenciasespeciais";
+
+/**
+ * O Transferegov grava o beneficiário em maiúsculas e sem acento ("MUNICIPIO DE MACAPA").
+ * Os nomes certos vêm do IBGE (municípios da UF) e do mapa de estados.
+ */
+async function rotulosDeEntes(entes: { ente: string; uf: string }[]): Promise<Map<string, string>> {
+  const ufs = [...new Set(entes.map((e) => e.uf).filter((uf) => /^[A-Z]{2}$/.test(uf)))];
+  const municipios = new Map<string, string>();
+  await Promise.all(
+    ufs.map(async (uf) => {
+      try {
+        const lista = await json<{ nome: string }[]>(
+          `https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios`,
+          UM_DIA * 30,
+          15000,
+        );
+        for (const m of lista) municipios.set(`${normalizar(m.nome)}|${uf}`, m.nome);
+      } catch {
+        // Sem IBGE, fica o nome do Transferegov em caixa de título.
+      }
+    }),
+  );
+  const titulo = (s: string) =>
+    s.toLowerCase().replace(/(^|\s|-)(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()).replace(/(?<=\s)(De|Da|Do|Das|Dos|E)(?=\s)/g, (m) => m.toLowerCase());
+  const saida = new Map<string, string>();
+  for (const { ente, uf } of entes) {
+    const chave = `${ente}|${uf}`;
+    const cidade = ente.match(/^MUNIC[IÍ]PIO D[EO]S?\s+(.+)$/i)?.[1];
+    if (cidade) {
+      saida.set(chave, `${municipios.get(`${normalizar(cidade)}|${uf}`) ?? titulo(cidade)} (${uf})`);
+    } else if (/^ESTADO\b|^GOVERNO\b|^DISTRITO FEDERAL/i.test(ente)) {
+      const estado = ESTADOS.find((e) => e.uf === uf)?.nome;
+      saida.set(chave, estado ? (uf === "DF" ? "Distrito Federal" : `Estado: ${estado}`) : titulo(ente));
+    } else {
+      saida.set(chave, titulo(ente));
+    }
+  }
+  return saida;
+}
+
+/** Consulta PostgREST do Transferegov em lotes de ids, para a URL não passar do limite. */
+async function porIds<T>(caminho: string, campo: string, ids: number[], select: string): Promise<T[]> {
+  const saida: T[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const lote = ids.slice(i, i + 100).join(",");
+    saida.push(...(await json<T[]>(`${TRANSFEREGOV}/${caminho}?${campo}=in.(${lote})&select=${select}`, UM_DIA, 40000)));
+  }
+  return saida;
+}
+
+/**
+ * Transferências especiais ("emendas Pix") pelo Transferegov: dinheiro de emenda individual
+ * que cai direto na conta da prefeitura ou do estado, sem convênio. A API é aberta.
+ * O nome do parlamentar vem com acento no Transferegov; a busca troca as vogais por
+ * curinga e confere o nome sem acento depois.
+ */
+const ONDE_PIX = { rotulo: "Transferegov: transferências especiais", href: "https://www.gov.br/transferegov/pt-br/manuais/transferencias-especiais" };
+
+export async function emendasPix(nome: string): Promise<Bloco<EmendasPix>> {
+  try {
+    return await emendasPixCache(nome);
+  } catch (e) {
+    // Falha de rede não entra no cache: a próxima visita tenta de novo.
+    return { ok: false, motivo: `O Transferegov não respondeu (${String(e)}).`, onde: ONDE_PIX };
+  }
+}
+
+const emendasPixCache = unstable_cache(
+  async (nome: string): Promise<Bloco<EmendasPix>> => {
+    const onde = ONDE_PIX;
+    const alvo = normalizar(nome);
+    const padrao = alvo.replace(/[AEIOUC]/g, "_");
+    {
+      const planos = (
+        await json<Record<string, unknown>[]>(
+          `${TRANSFEREGOV}/plano_acao_especial?nome_parlamentar_emenda_plano_acao=ilike.${encodeURIComponent(padrao)}` +
+            "&select=id_plano_acao,ano_emenda_parlamentar_plano_acao,situacao_plano_acao,nome_beneficiario_plano_acao,uf_beneficiario_plano_acao,valor_custeio_plano_acao,valor_investimento_plano_acao,nome_parlamentar_emenda_plano_acao",
+          UM_DIA,
+          40000,
+        )
+      ).filter((p) => normalizar(String(p.nome_parlamentar_emenda_plano_acao ?? "")) === alvo);
+      if (!planos.length) {
+        return { ok: false, motivo: "O Transferegov não traz emendas Pix com este nome de parlamentar.", onde };
+      }
+
+      // Transferido = documentos hábeis enviados com sucesso, ligados aos empenhos de cada plano.
+      const empenhos = await porIds<{ id_empenho: number; id_plano_acao: number }>(
+        "empenho_especial",
+        "id_plano_acao",
+        planos.map((p) => Number(p.id_plano_acao)),
+        "id_empenho,id_plano_acao",
+      );
+      const docs = empenhos.length
+        ? await porIds<{ id_empenho: number; valor_dh: number; situacao_dh: number }>(
+            "documento_habil_especial",
+            "id_empenho",
+            empenhos.map((e) => e.id_empenho),
+            "id_empenho,valor_dh,situacao_dh",
+          )
+        : [];
+      const planoDoEmpenho = new Map(empenhos.map((e) => [e.id_empenho, e.id_plano_acao]));
+      const transferidoPorPlano = new Map<number, number>();
+      for (const d of docs) {
+        if (d.situacao_dh !== 3) continue;
+        const plano = planoDoEmpenho.get(d.id_empenho);
+        if (plano == null) continue;
+        transferidoPorPlano.set(plano, (transferidoPorPlano.get(plano) ?? 0) + Number(d.valor_dh || 0));
+      }
+
+      let indicado = 0;
+      let transferido = 0;
+      let impedidos = 0;
+      let valorImpedido = 0;
+      const anos = new Map<number, { indicado: number; transferido: number }>();
+      const cidades = new Map<string, CidadePix>();
+      for (const p of planos) {
+        const valor = Number(p.valor_custeio_plano_acao || 0) + Number(p.valor_investimento_plano_acao || 0);
+        const ano = Number(p.ano_emenda_parlamentar_plano_acao);
+        if (/^IMPEDIDO/.test(String(p.situacao_plano_acao))) {
+          impedidos++;
+          valorImpedido += valor;
+          continue;
+        }
+        const pago = transferidoPorPlano.get(Number(p.id_plano_acao)) ?? 0;
+        indicado += valor;
+        transferido += pago;
+        const a = anos.get(ano) ?? { indicado: 0, transferido: 0 };
+        a.indicado += valor;
+        a.transferido += pago;
+        anos.set(ano, a);
+        const ente = String(p.nome_beneficiario_plano_acao ?? "—");
+        const uf = String(p.uf_beneficiario_plano_acao ?? "");
+        const chave = `${ente}|${uf}`;
+        const c = cidades.get(chave) ?? { rotulo: ente, ente, uf, indicado: 0, transferido: 0, n: 0 };
+        c.indicado += valor;
+        c.transferido += pago;
+        c.n++;
+        cidades.set(chave, c);
+      }
+      const rotulos = await rotulosDeEntes([...cidades.values()]);
+      for (const c of cidades.values()) c.rotulo = rotulos.get(`${c.ente}|${c.uf}`) ?? c.ente;
+      const listaAnos = [...anos.keys()].filter(Number.isFinite).sort((a, b) => a - b);
+      const todosAnos = planos.map((p) => Number(p.ano_emenda_parlamentar_plano_acao)).filter(Number.isFinite);
+      return {
+        ok: true,
+        dados: {
+          primeiroAno: Math.min(...todosAnos),
+          ultimoAno: Math.max(...todosAnos),
+          indicado,
+          transferido,
+          planos: planos.length - impedidos,
+          impedidos,
+          valorImpedido,
+          porAno: listaAnos.map((ano) => ({ ano, ...anos.get(ano)! })),
+          porCidade: [...cidades.values()].sort((a, b) => b.indicado - a.indicado),
+        },
+      };
+    }
+  },
+  ["emendas-pix-v2"],
+  { revalidate: UM_DIA },
+);
+
+// ------------------------------------------------------- Frentes parlamentares
+
+export interface Frentes {
+  legislatura: number;
+  total: number;
+  /** Frentes que o deputado coordena: aqui ele de fato puxa o tema. */
+  coordena: { id: number; nome: string }[];
+  porTema: { tema: string; n: number }[];
+  nomes: { id: number; nome: string }[];
+}
+
+const TEMAS_FRENTE: [string, RegExp][] = [
+  ["Saúde", /sa[uú]de|doen[çc]a|c[aâ]ncer|m[eé]dic|hospit|diabetes|tuberculose|epilepsia|nutricion|santas casas|enfermag|autis|defici[eê]n|\bsus\b|vacina|imuniza|mental|odonto|oftalmo|nefro|cegueira|telemedicina|paliativ|cirurgia|longevidade|apaes?\b|neurodivers|pulmon|terap[eê]utic|farm[aá]c/i],
+  ["Educação e ciência", /educa|ensino|escola|universi|ci[eê]ncia|pesquisa|professor|leitura|institutos? federa|ant[aá]rtic/i],
+  ["Segurança e justiça", /seguran[çc]a|pol[ií]cia|crime|viol[eê]ncia|justi[çc]a|armas?\b|drogas|pedofilia|corrup[çc]|advocacia|defensoria|penitenci|notarial|atiradores|clubes de tiro|tr[aâ]nsito seguro/i],
+  ["Agro e meio ambiente", /agro|agricult|rural|pecu[aá]ri|ambient|clim[aá]t|sustent[aá]vel|[aá]gua|floresta|amaz[oô]nia|animal|animais|pesca|caf[eé]|cacau|leite|bacias|rio s[aã]o francisco|pantanal|semi[aá]rido|esg\b|biodiesel|bambu|res[ií]duo|recicl|desastre|cop-?30|cooperativ/i],
+  ["Infraestrutura e transporte", /infraestrutura|transporte|rodovi|estrada|\bbr-?\d|ferrovi|energia|petr[oó]leo|g[aá]s\b|nuclear|minera|saneamento|habita|fundi[aá]ri|urban|log[ií]stica|portos?\b|aeroport|avia[çc][aã]o|correios|tr[aâ]nsito|hidroel|hidrel|eletrobras|t[aá]xi|ciclista|caminhoneir|fretador|liga[çc][aã]o seca|constru[çc][aã]o/i],
+  ["Economia e empresas", /empreend|com[eé]rci|ind[uú]stri|neg[oó]cio|econom|tribut|imposto|servi[çc]os\b|micro|mercado|competitiv|cr[eé]dito|financeir|lojist|t[eê]xtil|m[aá]quinas|consumidor|turismo|setor|hotelaria|propriedade intelectual|pirataria|juros|banc[aá]ri|mutualismo|fomento|previd[eê]ncia complementar|jogo respons/i],
+  ["Direitos e família", /mulher|crian[çc]a|inf[aâ]ncia|idos|aposentad|fam[ií]lia|direitos|igualdade|racial|ind[ií]gen|juventude|\bvida\b|aborto|cat[oó]lic|evang[eé]lic|crist[aã]|religi|migrant|refugiad|conselheiros tutelares|assist[eê]ncia social|\bsuas\b|presta[çc][aã]o continuada|identidade|liberdade|conservador|previd[eê]ncia social/i],
+  ["Gestão pública e regiões", /nordeste|\bnorte\b|baixada|distritos|cons[oó]rcios p[uú]blicos|gest[aã]o p[uú]blica|legislativ|secret[aá]rio parlamentar|servi[çc]o p[uú]blico|servidor|administra[çc]|transpar[eê]ncia|fiscaliza|munic[ií]p|federativ|conselhos profissionais|oficiais de justi/i],
+  ["Cultura, esporte e comunicação", /cultur|esporte|desporto|futebol|\barte|m[uú]sica|comunica|imprensa|radiodifus|internet|digital|tecnologia|conectividade|entretenimento|dan[çc]a|samba|carnaval|rodeio|vaquejada|games/i],
+  ["Relações exteriores", /\bbrasil\s*[-–]\s*\p{L}|internacional|exterior|brasil (?:e|singapura)|singapura|israel|brics|sul-americana|soberania|china|eua|estados unidos/iu],
+];
+
+/** "Frente Parlamentar Mista em Defesa da Saúde do Sono - FPMSSono." vira "Saúde do Sono". */
+function nomeFrente(titulo: string) {
+  const limpo = titulo
+    .replace(/\s+[-–]\s+(?:F[\wÀ-ú]*|Frente\b.*)\.?\s*$/, "")
+    .replace(/\s*\([A-Z0-9\s-]{2,}\)\.?\s*$/, "")
+    .replace(/\.$/, "")
+    .replace(/^Frente Parlamentar(?: Mista)?(?: Nacional)?\s*(?:em Defesa (?:e\s+|d[aoe]s?\s+)?|em Apoio (?:[àa]s?\s+|aos?\s+)?|em Prol (?:d[aoe]s?\s+)?|pel[ao]s?\s+|para (?:[ao]s?\s+)?|d[aoe]s?\s+|de\s+)?/i, "")
+    .trim();
+  return limpo ? limpo[0]!.toUpperCase() + limpo.slice(1) : titulo;
+}
+
+/** Coordenador de cada frente, pelo arquivo diário da Câmara (~2 MB): fica na memória por um dia. */
+let coordenadores: { ate: number; mapa: Promise<Map<number, { id: number; titulo: string }[]>> } | null = null;
+
+function frentesCoordenadas(): Promise<Map<number, { id: number; titulo: string }[]>> {
+  if (coordenadores && coordenadores.ate > Date.now()) return coordenadores.mapa;
+  const mapa = fetch(`${CAMARA_ARQ}/frentes/json/frentes.json`, { cache: "no-store", signal: AbortSignal.timeout(30000) })
+    .then(async (r) => {
+      if (!r.ok) throw new Error(`Câmara respondeu ${r.status}`);
+      const { dados } = (await r.json()) as { dados: { id: number; titulo: string; coordenador?: { id?: number } | null }[] };
+      const m = new Map<number, { id: number; titulo: string }[]>();
+      for (const f of dados) {
+        const c = f.coordenador?.id;
+        if (!c) continue;
+        m.set(c, [...(m.get(c) ?? []), { id: f.id, titulo: f.titulo }]);
+      }
+      return m;
+    })
+    .catch(() => {
+      coordenadores = null;
+      return new Map<number, { id: number; titulo: string }[]>();
+    });
+  coordenadores = { ate: Date.now() + UM_DIA * 1000, mapa };
+  return mapa;
+}
+
+export async function frentesDeputado(id: string): Promise<Bloco<Frentes>> {
+  const onde = { rotulo: "Frentes parlamentares na Câmara", href: "https://www.camara.leg.br/deputados/frentes-parlamentares" };
+  try {
+    const [{ dados }, coordenadas] = await Promise.all([
+      json<{ dados: { id: number; titulo: string; idLegislatura: number }[] }>(
+        `https://dadosabertos.camara.leg.br/api/v2/deputados/${id}/frentes`,
+        UM_DIA,
+        20000,
+      ),
+      frentesCoordenadas(),
+    ]);
+    if (!dados.length) return { ok: false, motivo: "A Câmara não registra adesão deste deputado a frentes parlamentares.", onde };
+    const legislatura = Math.max(...dados.map((f) => f.idLegislatura));
+    const atuais = dados.filter((f) => f.idLegislatura === legislatura);
+    const ids = new Set(atuais.map((f) => f.id));
+    const contagem = new Map<string, number>();
+    for (const f of atuais) {
+      const tema = TEMAS_FRENTE.find(([, re]) => re.test(f.titulo))?.[0] ?? "Outros temas";
+      contagem.set(tema, (contagem.get(tema) ?? 0) + 1);
+    }
+    return {
+      ok: true,
+      dados: {
+        legislatura,
+        total: atuais.length,
+        coordena: (coordenadas.get(Number(id)) ?? [])
+          .filter((f) => ids.has(f.id))
+          .map((f) => ({ id: f.id, nome: nomeFrente(f.titulo) })),
+        porTema: [...contagem]
+          .map(([tema, n]) => ({ tema, n }))
+          .sort((a, b) => (a.tema === "Outros temas" ? 1 : b.tema === "Outros temas" ? -1 : b.n - a.n)),
+        nomes: atuais.map((f) => ({ id: f.id, nome: nomeFrente(f.titulo) })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+      },
+    };
+  } catch (e) {
+    return { ok: false, motivo: `A Câmara não respondeu (${String(e)}).`, onde };
+  }
 }

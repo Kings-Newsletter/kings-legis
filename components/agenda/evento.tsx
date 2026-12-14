@@ -43,11 +43,18 @@ export function EventoDaAgenda({
         {e.pauta.length > 0 && (
           <details className="agenda-pauta" open={!compacto && e.pauta.length <= 6}>
             <summary>
-              {e.pauta.length} {e.pauta.length === 1 ? "item na pauta" : "itens na pauta"}
+              <span className="agenda-pauta-contagem">{e.pauta.length}</span>
+              <span className="agenda-pauta-texto">
+                <strong>{e.pauta.length === 1 ? "item na pauta" : "itens na pauta"}</strong>
+                <small>{previaPauta(e.pauta.map((p) => p.identificacao))}</small>
+              </span>
+              <svg className="agenda-pauta-seta" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </summary>
             <ol>
               {visiveis.map((p, i) => (
-                <li key={`${p.identificacao}-${i}`}>
+                <li key={`${p.identificacao}-${i}`} value={i + 1}>
                   <p className="agenda-item-id">
                     {p.href ? <Link href={p.href}>{p.identificacao}</Link> : p.identificacao}
                   </p>
@@ -83,4 +90,14 @@ export function EventoDaAgenda({
       </div>
     </li>
   );
+}
+
+/** "PL 6255/2026, PEC 5/2025 e mais 28": o que tem na pauta antes de abrir. */
+function previaPauta(ids: string[]) {
+  const unicos = [...new Set(ids.filter(Boolean))];
+  const primeiros = unicos.slice(0, 2);
+  const resto = ids.length - primeiros.length;
+  if (!primeiros.length) return "Ver a lista";
+  if (resto <= 0) return primeiros.join(" e ");
+  return `${primeiros.join(", ")} e mais ${resto}`;
 }

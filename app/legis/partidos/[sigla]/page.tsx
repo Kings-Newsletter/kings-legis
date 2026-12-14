@@ -379,7 +379,7 @@ function Historico({
       <section className="politico-secao">
         <h2>Eleitos pela sigla</h2>
         {linhas.length > 0 ? (
-          <div className="tabela-rolagem">
+          <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
             <table className="tabela">
               <thead>
                 <tr>

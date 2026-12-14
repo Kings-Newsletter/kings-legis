@@ -53,6 +53,7 @@ export default async function Proposicoes({ searchParams }: Props) {
             key={c}
             href={`/legis/proposicoes${queryDosFiltros(f, { casa: c, pagina: 1, tema: c === "senado" ? undefined : f.tema })}`}
             aria-current={f.casa === c ? "page" : undefined}
+            data-casa={c}
           >
             {CASA_LABEL[c]}
           </Link>

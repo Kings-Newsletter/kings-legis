@@ -2,7 +2,10 @@ import React from "react";
 import { renderToPipeableStream } from "react-dom/server";
 import { PassThrough } from "node:stream";
 import type { Request, Response } from "express";
-import RootLayout from "../app/layout";
+import RootLayout, { metadata as metadataLayout } from "../app/layout";
+import NotFound from "../app/not-found";
+import { renderizarIlhas } from "./islands/server";
+import { ColetorDeIlhas, type IlhaColetada } from "./islands/shared";
 import sitemap from "../app/legis/sitemap";
 import { apiModules, pageModules } from "./generated-routes";
 
@@ -49,38 +52,125 @@ export async function renderRequest(req: Request, res: Response) {
   for (const [route, load] of Object.entries(pageModules)) {
     const params = match(route, req.path);
     if (!params) continue;
-    const mod = await load() as { default: React.ComponentType<any>; metadata?: { title?: string; description?: string }; generateMetadata?: (props: any) => Promise<{ title?: string; description?: string }> };
+    const mod = await load() as { default: React.ComponentType<any>; metadata?: Metadados; generateMetadata?: (props: any) => Promise<Metadados> };
     const props = { params: Promise.resolve(params), searchParams: Promise.resolve(Object.fromEntries(new URL(req.originalUrl, "http://localhost").searchParams)) };
-    const metadata = mod.generateMetadata ? await mod.generateMetadata(props) : mod.metadata;
-    const title = typeof metadata?.title === "string" ? metadata.title : "King's Legis";
+    let metadata: Metadados | undefined;
     let page: React.ReactNode;
     try {
+      // generateMetadata também pode chamar notFound() ou permanentRedirect().
+      metadata = mod.generateMetadata ? await mod.generateMetadata(props) : mod.metadata;
       page = await (mod.default as any)(props);
     } catch (error) {
-      if ((error as any)?.status === 308 && (error as any)?.destination) {
-        res.redirect(308, (error as any).destination);
+      const status = (error as { status?: number; destination?: string } | null)?.status;
+      const destination = (error as { destination?: string } | null)?.destination;
+      if (status === 308 && destination) {
+        res.redirect(308, destination);
         return;
       }
-      if ((error as any)?.status === 404) { res.sendStatus(404); return; }
+      if (status === 404) { await renderNotFound(res); return; }
       throw error;
     }
-    const layout = await (RootLayout as any)({ children: page });
-    const body = await new Promise<string>((resolve, reject) => {
-      const output = new PassThrough();
-      const chunks: Buffer[] = [];
-      output.on("data", (chunk: Buffer) => chunks.push(chunk));
-      output.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-      output.on("error", reject);
-      const stream = renderToPipeableStream(layout, {
-        onAllReady() { stream.pipe(output); },
-        onError: reject,
-      });
-    });
-    const stylesheet = "/assets/style.css";
-    res.status(200).type("html").send(`<!doctype html>${body.replace("<head>", `<head><link rel="stylesheet" href="${stylesheet}"><title>${title}</title><meta name="description" content="${metadata?.description ?? ""}">`)}`);
+    await sendDocument(res, 200, page, metadata);
     return;
   }
-  res.status(404).type("html").send("<!doctype html><html lang=pt-BR><title>Não encontrado</title><body><h1>Página não encontrada</h1><a href='/legis'>Voltar ao início</a></body></html>");
+  await renderNotFound(res);
+}
+
+type Metadados = Record<string, any>;
+
+/** Título final como o Next.js fazia: template do layout, `absolute` sem template, default sem título. */
+function tituloFinal(metadata?: Metadados): string {
+  const base = metadataLayout.title as { default: string; template: string };
+  const t = metadata?.title;
+  if (typeof t === "string" && t) return base.template.replace("%s", t);
+  if (t && typeof t === "object" && typeof t.absolute === "string") return t.absolute;
+  return base.default;
+}
+
+function urlAbsoluta(caminho: unknown): string | null {
+  if (typeof caminho !== "string" && !(caminho instanceof URL)) return null;
+  try {
+    return new URL(String(caminho), metadataLayout.metadataBase as URL).toString();
+  } catch {
+    return null;
+  }
+}
+
+/** Monta o <head> a partir do metadata do layout e da página (o Next.js fazia isso sozinho). */
+function montarHead(metadata: Metadados | undefined, stylesheet: string): string {
+  const titulo = tituloFinal(metadata);
+  const descricao = typeof metadata?.description === "string" ? metadata.description : String(metadataLayout.description ?? "");
+  const ogLayout = (metadataLayout.openGraph ?? {}) as Record<string, any>;
+  const ogPagina = (metadata?.openGraph ?? {}) as Record<string, any>;
+  const og = { ...ogLayout, ...ogPagina };
+  const ogTitulo = typeof ogPagina.title === "string" ? ogPagina.title : titulo;
+  const ogDescricao = typeof ogPagina.description === "string" ? ogPagina.description : descricao;
+  const imagem = (Array.isArray(og.images) ? og.images[0] : og.images) as { url?: string; width?: number; height?: number; alt?: string } | string | undefined;
+  const imagemUrl = urlAbsoluta(typeof imagem === "string" ? imagem : imagem?.url);
+  const canonica = urlAbsoluta(metadata?.alternates?.canonical);
+  const icones = (metadataLayout.icons?.icon ?? []) as { url: string; type?: string; sizes?: string }[];
+  const robots = metadata?.robots as { index?: boolean; follow?: boolean } | undefined;
+  const meta = (atributo: "name" | "property", chave: string, valor: unknown) =>
+    valor === undefined || valor === null || valor === "" ? "" : `<meta ${atributo}="${chave}" content="${escapeXml(String(valor))}">`;
+  return [
+    `<meta charset="utf-8">`,
+    `<meta name="viewport" content="width=device-width, initial-scale=1">`,
+    `<title>${escapeXml(titulo)}</title>`,
+    meta("name", "description", descricao),
+    meta("name", "application-name", metadataLayout.applicationName),
+    `<meta name="theme-color" content="#e9ebe8" media="(prefers-color-scheme: light)">`,
+    `<meta name="theme-color" content="#0f1418" media="(prefers-color-scheme: dark)">`,
+    // Tema salvo pelo botão do cabeçalho: aplicado antes do CSS, para a página não piscar no tema errado.
+    `<script>try{var t=localStorage.getItem("tema");if(t==="escuro"||t==="claro")document.documentElement.dataset.tema=t}catch(e){}</script>`,
+    robots ? meta("name", "robots", `${robots.index === false ? "noindex" : "index"}, ${robots.follow === false ? "nofollow" : "follow"}`) : "",
+    canonica ? `<link rel="canonical" href="${escapeXml(canonica)}">` : "",
+    ...icones.map((i) => `<link rel="icon" href="${escapeXml(i.url)}"${i.type ? ` type="${i.type}"` : ""}${i.sizes ? ` sizes="${i.sizes}"` : ""}>`),
+    meta("property", "og:type", og.type),
+    meta("property", "og:locale", og.locale),
+    meta("property", "og:site_name", og.siteName),
+    meta("property", "og:title", ogTitulo),
+    meta("property", "og:description", ogDescricao),
+    meta("property", "og:url", canonica),
+    meta("property", "og:image", imagemUrl),
+    typeof imagem === "object" ? meta("property", "og:image:width", imagem.width) : "",
+    typeof imagem === "object" ? meta("property", "og:image:height", imagem.height) : "",
+    typeof imagem === "object" ? meta("property", "og:image:alt", imagem.alt) : "",
+    meta("name", "twitter:card", imagemUrl ? "summary_large_image" : "summary"),
+    meta("name", "twitter:title", ogTitulo),
+    meta("name", "twitter:description", ogDescricao),
+    meta("name", "twitter:image", imagemUrl),
+    `<link rel="stylesheet" href="${stylesheet}">`,
+  ].join("");
+}
+
+async function renderNotFound(res: Response) {
+  await sendDocument(res, 404, <NotFound />, { title: "Página não encontrada", robots: { index: false, follow: true } });
+}
+
+async function sendDocument(res: Response, status: number, page: React.ReactNode, metadata?: Metadados) {
+  const ilhas: IlhaColetada[] = [];
+  const layout = <ColetorDeIlhas.Provider value={ilhas}>{await (RootLayout as any)({ children: page })}</ColetorDeIlhas.Provider>;
+  const html = await new Promise<string>((resolve, reject) => {
+    const output = new PassThrough();
+    const chunks: Buffer[] = [];
+    output.on("data", (chunk: Buffer) => chunks.push(chunk));
+    output.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    output.on("error", reject);
+    const stream = renderToPipeableStream(layout, {
+      onAllReady() { stream.pipe(output); },
+      onShellError: reject,
+      onError: reject,
+    });
+  });
+  const stylesheet = "/assets/style.css";
+  const clientScript = "/scripts/site.js";
+  const body = renderizarIlhas(html, ilhas);
+  const scriptIlhas = ilhas.length ? `<script type="module" src="/assets/ilhas/ilhas.js"></script>` : "";
+  const documento = body.replace(
+    "<head>",
+    `<head>${montarHead(metadata, stylesheet)}`,
+  ).replace("</body>", `<script defer src="${clientScript}"></script>${scriptIlhas}</body>`);
+  res.status(status).type("html").send(/^<!doctype html>/i.test(documento) ? documento : `<!doctype html>${documento}`);
 }
 
 function escapeXml(value: string) {

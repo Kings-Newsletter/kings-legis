@@ -23,10 +23,12 @@ export const metadata: Metadata = {
 const etapas = ["Apresentada", "Comissões", "Plenário · 1ª Casa", "2ª Casa", "Sanção", "Lei"];
 
 
-export default async function LegisHome() {
+export default async function LegisHome({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const parametros = searchParams ? await searchParams : {};
+  const casaInicial = parametros.casa === "senado" ? "senado" : "camara";
   const hoje = hojeBrasilia();
   const [avancos, composicao, agendaCamara, agendaSenado] = await Promise.all([
-    avancosDaSemana(5),
+    avancosDaSemana(3),
     buscarComposicao(),
     proximasSessoes("camara"),
     proximasSessoes("senado"),
@@ -42,7 +44,7 @@ export default async function LegisHome() {
   ];
 
   return (
-    <div className="container home">
+    <div className="container home home-plenario">
       <HomeEditorial />
 
       <section aria-label="O Congresso em números" className="numeros">
@@ -91,7 +93,7 @@ export default async function LegisHome() {
             </>
           )}
         </section>
-        <Agenda camara={agendaCamara} senado={agendaSenado} />
+        <Agenda camara={agendaCamara} senado={agendaSenado} casaInicial={casaInicial} />
       </section>
 
       <MapaLazy />

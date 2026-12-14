@@ -1,9 +1,19 @@
 import express from "express";
+import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { installFetchCache } from "./src/compat/fetch-cache";
-import { renderRequest } from "./src/renderer";
+import "./src/carregar-env";
 
-const root = process.cwd();
+// Importados depois de carregar o .env: o empacotador sobe imports estáticos para
+// antes de qualquer código, e alguns módulos de lib/ leem process.env ao carregar.
+const { installFetchCache } = await import("./src/compat/fetch-cache");
+const { renderRequest } = await import("./src/renderer");
+const { servirFoto } = await import("./src/fotos");
+const { servirExplicacaoSenado } = await import("./src/explicacao-senado");
+
+// O build gera o servidor em dist/server/server.js. Resolver os arquivos a
+// partir do módulo mantém os assets disponíveis mesmo quando o processo é
+// iniciado com outro diretório de trabalho.
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
 installFetchCache();
@@ -17,8 +27,16 @@ app.use((_, res, next) => {
 });
 
 app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
+app.get("/fotos/:codigo", (req, res, next) => {
+  servirFoto(req, res).catch(next);
+});
+app.get("/api/senado/explicacao/:codigo", (req, res, next) => {
+  servirExplicacaoSenado(req, res).catch(next);
+});
 
-app.use(express.static(path.join(root, "dist/client"), { maxAge: "1y", immutable: true }));
+const clientRoot = path.join(root, "dist/client");
+app.use(express.static(clientRoot, { index: false }));
+app.use("/assets", (_req, res) => res.sendStatus(404));
 app.use((req, res, next) => {
   Promise.resolve(renderRequest(req, res)).catch(next);
 });

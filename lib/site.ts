@@ -20,21 +20,23 @@ export const site = {
 } as const;
 
 /**
- * Navegação principal: o foco é o que está sendo decidido (proposições e pauta).
- * Pessoas, ranking e perfis ficam agrupados em "Quem decide"; `inclui` lista os
- * caminhos que também acendem o item.
+ * Navegação principal. No computador todos os destinos ficam na barra do topo. No
+ * celular, os de `barra: "fixa"` ficam na barra de baixo e os demais abrem pelo
+ * botão + do meio. `inclui` lista os caminhos que também acendem o item.
  */
 export const nav = [
-  { href: "/legis", label: "Início", inclui: [] },
-  { href: "/legis/proposicoes", label: "Proposições", inclui: [] },
-  { href: "/legis/agenda", label: "Pauta", inclui: [] },
-  {
-    href: "/legis/representantes",
-    label: "Quem decide",
-    inclui: ["/legis/ranking", "/legis/politico", "/legis/ministros"],
-  },
-  { href: "/legis/partidos", label: "Partidos", inclui: [] },
-] as const satisfies readonly { href: string; label: string; inclui: readonly string[] }[];
+  { href: "/legis", label: "Início", descricao: "A última votação e o que vem por aí", inclui: [], barra: "fixa" },
+  { href: "/legis/proposicoes", label: "Proposições", descricao: "Projetos em discussão na Câmara e no Senado", inclui: [], barra: "fixa" },
+  { href: "/legis/agenda", label: "Pauta", descricao: "Sessões e reuniões do dia", inclui: [], barra: "mais" },
+  { href: "/legis/representantes", label: "Quem decide", descricao: "Deputados, senadores e vereadores", inclui: ["/legis/politico", "/legis/ministros"], barra: "fixa" },
+  { href: "/legis/ranking", label: "Ranking", descricao: "A nota de cada parlamentar", inclui: [], barra: "fixa" },
+  { href: "/legis/partidos", label: "Partidos", descricao: "Bancadas e como votam", inclui: [], barra: "mais" },
+] as const satisfies readonly { href: string; label: string; descricao: string; inclui: readonly string[]; barra: "fixa" | "mais" }[];
+
+/** Atalhos que só aparecem na grade do botão + do celular, além dos destinos `mais`. */
+export const navExtra = [
+  { href: "/legis/como-atualizamos", label: "Como atualizamos", descricao: "De onde vêm os dados e de quanto em quanto tempo" },
+] as const;
 
 /** Monta URL absoluta a partir de um caminho interno (ex.: "/legis/agenda"). */
 export function absoluteUrl(path = "/"): string {

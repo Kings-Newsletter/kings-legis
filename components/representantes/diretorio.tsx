@@ -119,7 +119,7 @@ const DESTAQUE: Record<string, number> = {
 };
 
 /** Cartões exibidos por vez: há UFs com milhares de vereadores. */
-const POR_PAGINA = 240;
+const POR_PAGINA = 120;
 
 const OPCOES_ESTADO: Opcao[] = [
   { valor: "todos", rotulo: "Todos os estados" },
@@ -263,19 +263,20 @@ function resultado<T>(promessa: Promise<T>) {
 export type CargoFiltro = (typeof CARGOS)[number]["valor"];
 
 interface PropsDiretorio {
+  parlamentaresInicial: Parlamentar[];
   /** Cargo filtrado, quando controlado de fora (pela teia de "Quem decide"). */
   cargo?: CargoFiltro;
   aoMudarCargo?: (cargo: CargoFiltro) => void;
 }
 
-export function DiretorioRepresentantes({ cargo: cargoExterno, aoMudarCargo }: PropsDiretorio = {}) {
-  const [parlamentares, setParlamentares] = useState<Parlamentar[] | null>(null);
+export function DiretorioRepresentantes({ parlamentaresInicial = [], cargo: cargoExterno, aoMudarCargo }: PropsDiretorio) {
+  const [parlamentares, setParlamentares] = useState<Parlamentar[] | null>(parlamentaresInicial);
   const [eleitos2022, setEleitos2022] = useState<EleitosResponse | null>(null);
   const [eleitos2026, setEleitos2026] = useState<EleitosResponse | null>(null);
   const [falhaCongresso, setFalhaCongresso] = useState(false);
   const [falhaEleitos2022, setFalhaEleitos2022] = useState(false);
   const [falhaEleitos2026, setFalhaEleitos2026] = useState(false);
-  const [carregando, setCarregando] = useState(true);
+  const [carregando, setCarregando] = useState(parlamentaresInicial.length === 0);
   const [atualizando, setAtualizando] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   const [busca, setBusca] = useState("");
@@ -720,11 +721,12 @@ export function DiretorioRepresentantes({ cargo: cargoExterno, aoMudarCargo }: P
         )}
 
         <div className="representantes-resumo">
-          <section aria-labelledby="representantes-contagem-atual">
-            <div className="diretorio-linha">
+          <details className="representantes-sanfona">
+            <summary className="diretorio-linha">
               <h3 id="representantes-contagem-atual">Mandatos em exercício durante 2026</h3>
               <span className="muted small">Eleições federais e estaduais de 2022</span>
-            </div>
+              <span className="representantes-sanfona-icone" aria-hidden="true" />
+            </summary>
             <ul className="representantes-contagem">
               {[
                 ...(uf
@@ -773,12 +775,13 @@ export function DiretorioRepresentantes({ cargo: cargoExterno, aoMudarCargo }: P
                 </>
               )}
             </ul>
-          </section>
-          <section aria-labelledby="representantes-contagem-futura">
-            <div className="diretorio-linha">
+          </details>
+          <details className="representantes-sanfona">
+            <summary className="diretorio-linha">
               <h3 id="representantes-contagem-futura">Eleitos em 2026</h3>
               <span className="muted small">Mandatos começam em 2027</span>
-            </div>
+              <span className="representantes-sanfona-icone" aria-hidden="true" />
+            </summary>
             <ul className="representantes-contagem">
               {[
                 ...(uf
@@ -800,7 +803,7 @@ export function DiretorioRepresentantes({ cargo: cargoExterno, aoMudarCargo }: P
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         </div>
         <p className="muted small">
           Os resultados eleitorais são registros de eleitos, não um cadastro de substituições posteriores. Prefeitos, vices e
@@ -857,7 +860,7 @@ export function DiretorioRepresentantes({ cargo: cargoExterno, aoMudarCargo }: P
         ) : (
           <ul className="representantes-lista">
             {pessoas.slice(0, limite).map((p) => (
-              <li key={p.id}>
+              <li key={p.id} data-cargo={p.cargo} data-uf={p.uf}>
                 <Link className="pessoa" href={p.perfil ?? `/legis/politico/${encodeURIComponent(p.id)}`}>
                   {p.foto ? (
                     <img src={p.foto} alt="" loading="lazy" width={72} height={72} />
@@ -884,7 +887,7 @@ export function DiretorioRepresentantes({ cargo: cargoExterno, aoMudarCargo }: P
         )}
         {pessoas.length > limite && (
           <p className="representantes-mais">
-            <button type="button" className="btn" onClick={() => setLimite((n) => n + POR_PAGINA * 4)}>
+            <button type="button" className="btn" data-representantes-mais onClick={() => setLimite((n) => n + POR_PAGINA * 2)}>
               Mostrar mais ({(pessoas.length - limite).toLocaleString("pt-BR")} restantes)
             </button>
           </p>

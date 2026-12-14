@@ -48,6 +48,11 @@ export function AbasPerfil({ abas, rotulo = "Seções do perfil" }: { abas: AbaP
     return () => observador.disconnect();
   }, []);
 
+  // Na faixa com rolagem do celular, a aba escolhida fica sempre à vista.
+  useEffect(() => {
+    document.getElementById(`aba-${aba}`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [aba]);
+
   function escolher(id: string) {
     setAba(id);
     window.history.replaceState(null, "", `#${id}`);

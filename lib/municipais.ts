@@ -1,4 +1,5 @@
 import type { Cargo, Parlamentar } from "./parlamentares";
+import { fotoLocal } from "@/lib/foto-local";
 
 /**
  * Eleitos municipais de 2024 em formato compacto, para caber no cache e viajar
@@ -33,7 +34,7 @@ export function expandirMunicipal([sq, ue, nome, partido, municipio, uf, cargo]:
     uf,
     municipio,
     cargo: CARGOS_MUNICIPAIS[cargo] ?? "Vereador(a)",
-    foto: `https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/${id}/${sq}/${ue}`,
+    foto: fotoLocal(`https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/${id}/${sq}/${ue}`),
     url: `https://divulgacandcontas.tse.jus.br/divulga/#/candidato/${ano}/${id}/${ue}/${sq}`,
     anoEleicao: ano,
     anoInicioMandato: ano + 1,

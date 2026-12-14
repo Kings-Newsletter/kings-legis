@@ -2,6 +2,11 @@ import type { Metadata } from "@/src/types/metadata";
 import Link from "@/src/compat/link";
 import { notFound } from "@/src/compat/navigation";
 
+import { GraficoVotos } from "@/components/politicos/grafico-votos";
+import { ProjetosExplicados } from "@/components/politicos/projetos-explicados";
+import { explicarProjeto, type CasaProjeto } from "@/lib/explicar-projeto";
+import { IconeRede } from "@/components/politicos/icone-rede";
+import { SecaoBens, SecaoContas, SecaoEleicoes, SecaoEmendas, SecaoEmendasPix, SecaoFaltando, SecaoFrentes } from "@/components/politicos/secoes-historico";
 import { AbasPerfil, type AbaPerfil } from "@/components/ranking/abas-perfil";
 import { descricaoCampo } from "@/lib/ideologia";
 import {
@@ -11,6 +16,7 @@ import {
   type Perfil,
   type Votacoes,
 } from "@/lib/perfil";
+import type { ContasCampanha } from "@/lib/perfil-extra";
 import { buscarDetalheRankingOficial } from "@/lib/ranking";
 import { buscarPerfilRanking } from "@/lib/ranking-perfil";
 import { identificarRedeSocial } from "@/lib/redes-sociais";
@@ -60,23 +66,9 @@ export default async function PaginaPolitico({ params }: Props) {
                   ? `${NUM.format(p.projetos.dados.total)} proposições com a autoria ou coautoria dele(a). As mais recentes:`
                   : "As proposições mais recentes:"}
               </p>
-              <ul className="projetos-lista">
-                {p.projetos.dados.itens.map((pr, i) => (
-                  <li key={`${pr.titulo}-${pr.data}-${i}`}>
-                    <p className="projeto-titulo">
-                      {pr.url ? (
-                        <a href={pr.url} target="_blank" rel="noopener noreferrer">
-                          {pr.titulo}
-                        </a>
-                      ) : (
-                        pr.titulo
-                      )}
-                      {pr.data && <span className="muted small"> · {pr.data}</span>}
-                    </p>
-                    <p className="projeto-ementa">{pr.ementa}</p>
-                  </li>
-                ))}
-              </ul>
+              <ProjetosExplicados
+                itens={p.projetos.dados.itens.map((pr) => ({ ...pr, exp: explicarProjeto(pr.titulo, pr.ementa, casaDoProjeto(p)) }))}
+              />
             </>
           ) : (
             <Ausente bloco={p.projetos} />
@@ -123,7 +115,7 @@ export default async function PaginaPolitico({ params }: Props) {
               {p.remuneracao.dados.pagoNoMes?.previdencia != null && (
                 <>
                   <h3>Contracheque de {p.remuneracao.dados.pagoNoMes.referencia}</h3>
-                  <div className="tabela-rolagem">
+                  <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
                     <table className="tabela">
                       <tbody>
                         <tr>
@@ -156,7 +148,7 @@ export default async function PaginaPolitico({ params }: Props) {
                     </table>
                   </div>
                   {p.remuneracao.dados.pagoNoMes.fonte && (
-                    <p className="muted small">
+                    <p className="muted small carimbo">
                       Fonte:{" "}
                       <a href={p.remuneracao.dados.pagoNoMes.fonte.href} target="_blank" rel="noopener noreferrer">
                         {p.remuneracao.dados.pagoNoMes.fonte.rotulo}
@@ -169,7 +161,7 @@ export default async function PaginaPolitico({ params }: Props) {
               {p.remuneracao.dados.recursos.length > 0 && (
                 <>
                   <h3>Recursos usados em {p.remuneracao.dados.anoRecursos ?? "no ano"}, segundo o Senado</h3>
-                  <div className="tabela-rolagem">
+                  <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
                     <table className="tabela">
                       <tbody>
                         {p.remuneracao.dados.recursos.map((r) => (
@@ -195,7 +187,7 @@ export default async function PaginaPolitico({ params }: Props) {
                       ? "Valores calculados a partir do limite legal vigente em cada mês; não representam pagamentos individuais."
                       : "Valores mensais definidos em lei; o total anual é calculado pelas vigências e não representa o valor efetivamente recebido pelo parlamentar."}
                   </p>
-                  <div className="tabela-rolagem">
+                  <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
                     <table className="tabela">
                       <thead>
                         <tr>
@@ -256,7 +248,7 @@ export default async function PaginaPolitico({ params }: Props) {
                   />
                 )}
               </div>
-              <div className="tabela-rolagem tabela-alta">
+              <div className="tabela-rolagem tabela-alta" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
                 <table className="tabela">
                   <thead>
                     <tr>
@@ -294,7 +286,7 @@ export default async function PaginaPolitico({ params }: Props) {
                   </tbody>
                 </table>
               </div>
-              <p className="muted small">
+              <p className="muted small carimbo carimbo">
                 {p.gabinete.dados.nota} Fonte:{" "}
                 <a href={p.gabinete.dados.fonte.href} target="_blank" rel="noopener noreferrer">
                   {p.gabinete.dados.fonte.rotulo}
@@ -311,311 +303,50 @@ export default async function PaginaPolitico({ params }: Props) {
   );
   const secaoEmendas = (
     <>
-      {p.emendas && (
-        <section className="politico-secao" id="emendas" aria-labelledby="emendas-titulo">
-          <h2 id="emendas-titulo">Emendas parlamentares</h2>
-          {p.emendas.ok ? (
-            <>
-              <div className="politico-numeros">
-                <Numero rotulo={`Empenhado em ${p.emendas.dados.anos.join(" e ")}`} valor={REAL_CURTO.format(p.emendas.dados.empenhado)} />
-                <Numero rotulo="Pago" valor={REAL_CURTO.format(p.emendas.dados.pago)} detalhe="inclui restos a pagar" />
-              </div>
-              <h3>Para onde foi o dinheiro pago</h3>
-              <div className="tabela-rolagem">
-                <table className="tabela">
-                  <thead>
-                    <tr>
-                      <th>Localidade do gasto</th>
-                      <th className="num">Emendas</th>
-                      <th className="num">Pago</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {p.emendas.dados.porLocal.map((l) => (
-                      <tr key={l.local}>
-                        <td>{l.local}</td>
-                        <td className="num">{NUM.format(l.n)}</td>
-                        <td className="num">{REAL.format(l.pago)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <h3>Por área</h3>
-              <div className="tabela-rolagem">
-                <table className="tabela">
-                  <tbody>
-                    {p.emendas.dados.porFuncao.map((f) => (
-                      <tr key={f.funcao}>
-                        <td>{f.funcao}</td>
-                        <td className="num">{NUM.format(f.n)}</td>
-                        <td className="num">{REAL.format(f.pago)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="muted small">
-                Fonte:{" "}
-                <a href="https://portaldatransparencia.gov.br/emendas" target="_blank" rel="noopener noreferrer">
-                  Portal da Transparência (CGU)
-                </a>
-                .
-              </p>
-            </>
-          ) : (
-            <Ausente bloco={p.emendas} />
-          )}
-        </section>
-      )}
+      <SecaoEmendas nome={p.nome} emendas={p.emendas} />
+      <SecaoEmendasPix nome={p.nome} pix={p.emendasPix} />
+      <SecaoFrentes nome={p.nome} frentes={p.frentes} />
     </>
   );
-  const secaoBens = (
-    <>
-      {p.bens && (
-        <section className="politico-secao" id="bens" aria-labelledby="bens-titulo">
-          <h2 id="bens-titulo">Bens declarados ao TSE</h2>
-          {p.bens.ok ? (
-            <>
-              <div className="politico-numeros">
-                <Numero rotulo={`Total declarado em ${p.bens.dados.eleicao}`} valor={REAL.format(p.bens.dados.total)} />
-                <Numero rotulo="Bens" valor={NUM.format(p.bens.dados.itens.length)} />
-              </div>
-              <div className="tabela-rolagem">
-                <table className="tabela">
-                  <thead>
-                    <tr>
-                      <th>Tipo</th>
-                      <th>Descrição</th>
-                      <th className="num">Valor</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {p.bens.dados.itens.map((b, i) => (
-                      <tr key={i}>
-                        <td>{b.tipo}</td>
-                        <td>{b.descricao}</td>
-                        <td className="num">{REAL.format(b.valor)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="muted small">Valores como declarados pelo próprio candidato na eleição, sem correção.</p>
-            </>
-          ) : (
-            <Ausente bloco={p.bens} />
-          )}
-        </section>
-      )}
-    </>
-  );
+  const secaoBens = <SecaoBens nome={p.nome} bens={p.bens} />;
   const secaoEleicoes = (
-    <>
-      {(p.campanha.length > 0 || p.eleicoes.length > 0) && (
-        <section className="politico-secao" id="eleicoes" aria-labelledby="eleicoes-titulo">
-          <h2 id="eleicoes-titulo">Campanha e outras eleições</h2>
-          {p.campanha.length > 0 && (
-            <div className="politico-numeros">
-              {p.campanha.map((c) => (
-                <Numero key={c.rotulo} rotulo={c.rotulo} valor={REAL.format(c.valor)} />
-              ))}
-            </div>
-          )}
-          {p.eleicoes.length > 0 && (
-            <div className="tabela-rolagem">
-              <table className="tabela">
-                <thead>
-                  <tr>
-                    <th>Ano</th>
-                    <th>Cargo</th>
-                    <th>Partido</th>
-                    <th>Local</th>
-                    <th>Resultado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {p.eleicoes.map((e, i) => (
-                    <tr key={`${e.ano}-${e.cargo}-${i}`}>
-                      <td>{e.ano}</td>
-                      <td>{e.cargo}</td>
-                      <td>{e.partido}</td>
-                      <td>{e.local}</td>
-                      <td>{e.resultado}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
-    </>
+    <SecaoEleicoes nome={p.nome} eleicoes={p.eleicoes} limites={p.campanha} mostrarLimites={!p.contas?.ok} />
   );
-  const secaoContas = (
-    <>
-      {p.contas && (
-        <section className="politico-secao" id="contas" aria-labelledby="contas-titulo">
-          <h2 id="contas-titulo">Contas da campanha</h2>
-          {p.contas.ok ? (
-            <>
-              <div className="politico-numeros">
-                <Numero rotulo={`Recebido na campanha de ${p.contas.dados.ano}`} valor={REAL_CURTO.format(p.contas.dados.recebido)} />
-                <Numero rotulo="Gasto" valor={REAL_CURTO.format(p.contas.dados.gasto)} />
-                {p.contas.dados.limite != null && (
-                  <Numero
-                    rotulo="Limite de gastos"
-                    valor={REAL_CURTO.format(p.contas.dados.limite)}
-                    detalhe={p.contas.dados.limite ? `${pct(p.contas.dados.gasto, p.contas.dados.limite)} usado` : undefined}
-                  />
-                )}
-              </div>
-
-              {p.contas.dados.origens.length > 0 && (
-                <>
-                  <h3>De onde veio o dinheiro</h3>
-                  <div className="tabela-rolagem">
-                    <table className="tabela">
-                      <tbody>
-                        {p.contas.dados.origens.map((o) => (
-                          <tr key={o.rotulo}>
-                            <td>{o.rotulo}</td>
-                            <td className="num">{NUM.format(o.n)}</td>
-                            <td className="num">{REAL.format(o.valor)}</td>
-                            <td className="num">{pct(o.valor, p.contas!.ok ? p.contas!.dados.recebido : 0)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-
-              {p.contas.dados.fundos.length > 0 && (
-                <>
-                  <h3>Dinheiro público e outros recursos usados nas despesas</h3>
-                  <div className="tabela-rolagem">
-                    <table className="tabela">
-                      <tbody>
-                        {p.contas.dados.fundos.map((f) => (
-                          <tr key={f.rotulo}>
-                            <td>{f.rotulo}</td>
-                            <td className="num">{REAL.format(f.valor)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-
-              {p.contas.dados.doadores.length > 0 && (
-                <>
-                  <h3>Maiores doadores</h3>
-                  <div className="tabela-rolagem">
-                    <table className="tabela">
-                      <tbody>
-                        {p.contas.dados.doadores.map((d, i) => (
-                          <tr key={`${d.nome}-${i}`}>
-                            <td>{d.nome}</td>
-                            <td className="num">{NUM.format(d.n)}</td>
-                            <td className="num">{REAL.format(d.valor)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-
-              {p.contas.dados.despesasPorTipo.length > 0 && (
-                <>
-                  <h3>Com o que gastou</h3>
-                  <div className="tabela-rolagem">
-                    <table className="tabela">
-                      <tbody>
-                        {p.contas.dados.despesasPorTipo.map((d) => (
-                          <tr key={d.tipo}>
-                            <td>{d.tipo}</td>
-                            <td className="num">{NUM.format(d.n)}</td>
-                            <td className="num">{REAL.format(d.valor)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-
-              {p.contas.dados.fornecedores.length > 0 && (
-                <>
-                  <h3>Maiores fornecedores</h3>
-                  <div className="tabela-rolagem">
-                    <table className="tabela">
-                      <tbody>
-                        {p.contas.dados.fornecedores.map((f, i) => (
-                          <tr key={`${f.nome}-${i}`}>
-                            <td>{f.nome}</td>
-                            <td className="num">{NUM.format(f.n)}</td>
-                            <td className="num">{REAL.format(f.valor)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-
-              <p className="muted small">
-                Valores declarados à Justiça Eleitoral na prestação de contas
-                {p.contas.dados.atualizadaEm ? `, atualizada em ${p.contas.dados.atualizadaEm}` : ""}. Doadores e
-                fornecedores aparecem só pelo nome.
-              </p>
-            </>
-          ) : (
-            <Ausente bloco={p.contas} />
-          )}
-        </section>
-      )}
-    </>
-  );
-  const secaoFaltando = (
-    <>
-      {p.faltando.length > 0 && (
-      <section className="politico-secao politico-faltando" id="faltando" aria-labelledby="faltando-titulo">
-        <h2 id="faltando-titulo">O que ainda não está aqui</h2>
-        <p className="muted">
-          Dados que um eleitor deveria conseguir ver e que esta ficha ainda não mostra, com o motivo e onde procurar.
-        </p>
-        <ul className="faltando-lista">
-          {p.faltando.map((f) => (
-            <li key={f.item}>
-              <p className="faltando-item">{f.item}</p>
-              <p className="faltando-porque">{f.porque}</p>
-              {f.onde && (
-                <a href={f.onde.href} target="_blank" rel="noopener noreferrer">
-                  {f.onde.rotulo} →
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-      )}
-    </>
-  );
+  const secaoContas = <SecaoContas nome={p.nome} contas={p.contas} />;
+  const secaoFaltando = <SecaoFaltando faltando={p.faltando} />;
 
   const temEleicoes = p.campanha.length > 0 || p.eleicoes.length > 0;
   const candidatas: (AbaPerfil | false | null | undefined)[] = [
-    (p.despesas || p.votacoes || p.projetos || p.emendas) && {
+    (p.votacoes || p.emendas || p.emendasPix || p.frentes) && {
       id: "mandato",
       rotulo: "Atuação no mandato",
       conteudo: (
         <div className="politico-painel">
-          {secaoProjetos}
-          {p.votacoes && <SecaoVotacoes bloco={p.votacoes} />}
           {secaoEmendas}
-          {p.despesas && <SecaoDespesas bloco={p.despesas} />}
+          {p.votacoes && <SecaoVotacoes bloco={p.votacoes} />}
+        </div>
+      ),
+    },
+    p.despesas && {
+      id: "gastos",
+      rotulo: "Gastos",
+      conteudo: (
+        <div className="politico-painel">
+          <SecaoDespesas bloco={p.despesas} contas={p.contas} />
+        </div>
+      ),
+    },
+    p.projetos && {
+      id: "projetos",
+      rotulo: "Projetos",
+      conteudo: <div className="politico-painel">{secaoProjetos}</div>,
+    },
+    p.contatos.some((c) => c.href?.startsWith("http")) && {
+      id: "redes",
+      rotulo: "Redes e sites",
+      conteudo: (
+        <div className="politico-painel">
+          <PresencaOnline contatos={p.contatos} />
         </div>
       ),
     },
@@ -635,8 +366,8 @@ export default async function PaginaPolitico({ params }: Props) {
       conteudo: (
         <div className="politico-painel">
           {secaoBens}
-          {secaoEleicoes}
           {secaoContas}
+          {secaoEleicoes}
         </div>
       ),
     },
@@ -691,6 +422,68 @@ export default async function PaginaPolitico({ params }: Props) {
         </p>
       </footer>
     </div>
+  );
+}
+
+/** Casa onde o projeto tramita, para a explicação dizer onde e como ele anda. */
+function casaDoProjeto(p: Perfil): CasaProjeto {
+  if (p.fonte === "camara" || p.fonte === "senado") return p.fonte;
+  const cargo = p.cargo.toLowerCase();
+  if (cargo.includes("distrital")) return "distrital";
+  if (cargo.includes("vereador")) return "municipal";
+  return "assembleia";
+}
+
+/** Sites e redes sociais numa seção própria, cada uma com o nome de usuário, em faixa com rolagem. */
+function PresencaOnline({ contatos }: { contatos: Perfil["contatos"] }) {
+  const links = contatos.filter((c) => c.href?.startsWith("http"));
+  if (links.length === 0) return null;
+  const comRede = links.map((c) => ({ c, rede: identificarRedeSocial(c.href!) }));
+  const sites = comRede.filter((x) => !x.rede);
+  const redes = comRede.filter((x) => x.rede);
+  return (
+    <section className="politico-presenca" aria-labelledby="presenca-titulo">
+      <h2 id="presenca-titulo">{sites.length && redes.length ? "Redes sociais e sites" : redes.length ? "Redes sociais" : "Sites"}</h2>
+      {redes.length > 0 && (
+        <ul className="politico-presenca-faixa" aria-label="Redes sociais">
+          {redes.map(({ c, rede }, i) => (
+            <li key={`${c.href}-${i}`}>
+              <a
+                className={`politico-presenca-item rede-${rede!.nome.toLowerCase()}`}
+                href={c.href!}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${rede!.nome}${rede!.usuario ? `: ${rede!.usuario}` : ""} (abre em nova aba)`}
+              >
+                <IconeRede nome={rede!.nome} />
+                <span>
+                  <strong>{rede!.nome}</strong>
+                  {rede!.usuario && <small>{rede!.usuario}</small>}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {sites.length > 0 && (
+        <ul className="politico-presenca-faixa" aria-label="Sites">
+          {sites.map(({ c }, i) => (
+            <li key={`${c.href}-${i}`}>
+              <a className="politico-presenca-item" href={c.href!} target="_blank" rel="noopener noreferrer">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+                </svg>
+                <span>
+                  <strong>{c.rotulo}</strong>
+                  <small>{c.valor}</small>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -751,33 +544,14 @@ function Cabecalho({ p }: { p: Perfil }) {
                 <dd>{f.valor}</dd>
               </div>
             ))}
-            {p.contatos.map((c, i) => {
-              const rede = c.href?.startsWith("http") ? identificarRedeSocial(c.href) : null;
-              return (
+            {p.contatos
+              .filter((c) => !c.href?.startsWith("http"))
+              .map((c, i) => (
                 <div key={`${c.rotulo}-${i}`}>
                   <dt>{c.rotulo}</dt>
-                  <dd>
-                    {c.href ? (
-                      <a
-                        className={rede ? "politico-social-link" : undefined}
-                        href={c.href}
-                        target={c.href.startsWith("http") ? "_blank" : undefined}
-                        rel="noopener noreferrer"
-                      >
-                        {rede && (
-                          <span className="politico-social-icone" aria-hidden="true">
-                            {rede.icone}
-                          </span>
-                        )}
-                        {c.valor}
-                      </a>
-                    ) : (
-                      c.valor
-                    )}
-                  </dd>
+                  <dd>{c.href ? <a href={c.href}>{c.valor}</a> : c.valor}</dd>
                 </div>
-              );
-            })}
+              ))}
           </dl>
         </div>
       </div>
@@ -867,9 +641,21 @@ function ResumoFinanceiro({ p }: { p: Perfil }) {
       {p.despesas && (
         <a href="#gastos" className="politico-financeiro-link">
           <Numero
-            rotulo="Despesas do mandato"
-            valor={p.despesas.ok ? REAL.format(p.despesas.dados.total) : "Não disponível"}
-            detalhe={p.despesas.ok ? `Total publicado em ${p.despesas.dados.ano}` : "Ver motivo e fonte oficial"}
+            rotulo={p.despesas.ok || !p.contas?.ok ? "Despesas do mandato" : `Gastos da campanha de ${p.contas.dados.ano}`}
+            valor={
+              p.despesas.ok
+                ? REAL.format(p.despesas.dados.total)
+                : p.contas?.ok
+                  ? REAL_CURTO.format(p.contas.dados.gasto)
+                  : "Não disponível"
+            }
+            detalhe={
+              p.despesas.ok
+                ? `Total publicado em ${p.despesas.dados.ano}`
+                : p.contas?.ok
+                  ? "Inclui fundo eleitoral e partidário"
+                  : "Ver motivo e fonte oficial"
+            }
           />
         </a>
       )}
@@ -912,16 +698,83 @@ function Ausente({ bloco }: { bloco: Extract<Bloco<unknown>, { ok: false }> }) {
   );
 }
 
-function SecaoDespesas({ bloco }: { bloco: Bloco<Despesas> }) {
+function SecaoDespesas({ bloco, contas }: { bloco: Bloco<Despesas>; contas: Perfil["contas"] }) {
+  const campanha = contas?.ok ? contas.dados : null;
   return (
     <section className="politico-secao" id="gastos" aria-labelledby="gastos-titulo">
       <h2 id="gastos-titulo">Gastos com dinheiro público</h2>
-      {!bloco.ok ? (
-        <Ausente bloco={bloco} />
-      ) : (
+      {bloco.ok ? (
         <DespesasDetalhe d={bloco.dados} />
+      ) : campanha ? (
+        // Sem despesas do mandato, a campanha é o gasto público individualizado que existe.
+        <p className="politico-nota-mandato">
+          <strong>Mandato:</strong> {bloco.motivo}
+          {bloco.onde && (
+            <>
+              {" "}
+              <a href={bloco.onde.href} target="_blank" rel="noopener noreferrer">
+                {bloco.onde.rotulo} →
+              </a>
+            </>
+          )}
+        </p>
+      ) : (
+        <Ausente bloco={bloco} />
       )}
+      {campanha && <GastosCampanha c={campanha} />}
     </section>
+  );
+}
+
+/** Gastos da campanha declarados ao TSE, com o que saiu dos fundos públicos. */
+function GastosCampanha({ c }: { c: ContasCampanha }) {
+  const publico = c.fundos.filter((f) => f.rotulo !== "Outros recursos");
+  const totalPublico = publico.reduce((soma, f) => soma + f.valor, 0);
+  const maiorTipo = Math.max(1, ...c.despesasPorTipo.map((t) => t.valor));
+  return (
+    <div className="gastos-campanha">
+      <h3>Campanha de {c.ano}</h3>
+      <p className="muted">
+        Campanhas são pagas em boa parte com dinheiro público: o Fundo Especial de Financiamento de Campanha (fundo
+        eleitoral) e o Fundo Partidário. Valores declarados ao TSE na prestação de contas
+        {c.atualizadaEm ? `, atualizada em ${c.atualizadaEm}` : ""}.
+      </p>
+      <div className="politico-numeros">
+        <Numero rotulo="Gasto na campanha" valor={REAL.format(c.gasto)} />
+        <Numero
+          rotulo="Pago com fundos públicos"
+          valor={REAL.format(totalPublico)}
+          detalhe={c.gasto ? `${pct(totalPublico, c.gasto)} do gasto` : undefined}
+        />
+        {publico.map((f) => (
+          <Numero key={f.rotulo} rotulo={f.rotulo} valor={REAL.format(f.valor)} />
+        ))}
+        {c.limite != null && c.limite > 0 && (
+          <Numero rotulo="Limite de gastos" valor={REAL_CURTO.format(c.limite)} detalhe={`${pct(c.gasto, c.limite)} usado`} />
+        )}
+      </div>
+      {c.despesasPorTipo.length > 0 && (
+        <>
+          <h3>Com o quê</h3>
+          <ul className="barras-tipo">
+            {c.despesasPorTipo.map((t) => (
+              <li key={t.tipo}>
+                <span className="barras-tipo-nome">{t.tipo}</span>
+                <span className="barras-tipo-trilho" aria-hidden="true">
+                  <span style={{ width: `${(t.valor / maiorTipo) * 100}%` }} />
+                </span>
+                <span className="barras-tipo-valor">
+                  {REAL_CURTO.format(t.valor)} <span className="muted">· {pct(t.valor, c.gasto)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p>
+        <a href="#contas">Ver a prestação de contas completa: doadores e fornecedores →</a>
+      </p>
+    </div>
   );
 }
 
@@ -978,7 +831,7 @@ function DespesasDetalhe({ d }: { d: Despesas }) {
       </div>
 
       <h3>Quem mais recebeu</h3>
-      <div className="tabela-rolagem">
+      <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
         <table className="tabela">
           <thead>
             <tr>
@@ -1002,7 +855,7 @@ function DespesasDetalhe({ d }: { d: Despesas }) {
       </div>
 
       <h3>Cada despesa</h3>
-      <div className="tabela-rolagem tabela-alta">
+      <div className="tabela-rolagem tabela-alta" tabIndex={0} role="region" aria-label="Tabela com rolagem horizontal">
         <table className="tabela">
           <thead>
             <tr>
@@ -1054,6 +907,9 @@ const CLASSE_VOTO: Record<string, string> = {
   Votou: "voto-neutro",
   "Sem voto registrado": "voto-ausente",
   NCom: "voto-ausente",
+  "Não Votou": "voto-ausente",
+  "Não votou": "voto-ausente",
+  Ausente: "voto-ausente",
 };
 
 function SecaoVotacoes({ bloco }: { bloco: Bloco<Votacoes> }) {
@@ -1067,111 +923,39 @@ function SecaoVotacoes({ bloco }: { bloco: Bloco<Votacoes> }) {
       ) : (
         <>
           <p className="muted">{bloco.dados.nota}</p>
-          {registrosParciais ? (
-            <div className="politico-numeros">
-              <Numero
-                rotulo="Votos nominais registrados"
-                valor={NUM.format(bloco.dados.total)}
-                detalhe={`${bloco.dados.registrados} registros exibidos · ${bloco.dados.periodo}`}
-              />
-            </div>
-          ) : (
-            <div className="politico-numeros">
-              <Numero
-                rotulo="Registrou voto"
-                valor={pct(bloco.dados.registrados, bloco.dados.total)}
-                detalhe={`${bloco.dados.registrados} de ${bloco.dados.total} votações · ${bloco.dados.periodo}`}
-              />
-              <Numero
-                rotulo="Sem voto registrado"
-                valor={pct(bloco.dados.total - bloco.dados.registrados, bloco.dados.total)}
-                detalhe={`${bloco.dados.total - bloco.dados.registrados} votações`}
-              />
-            </div>
-          )}
-          <ul className="votos-resumo">
-            {bloco.dados.porVoto.map((v) => (
-              <li key={v.voto} className={CLASSE_VOTO[v.voto] ?? "voto-neutro"}>
-                <strong>{v.n}</strong> {v.voto}
-                {v.legenda && v.legenda.toLowerCase() !== v.voto.toLowerCase() && <span className="muted"> · {v.legenda}</span>}
-              </li>
-            ))}
-          </ul>
-          <div className="tabela-rolagem tabela-alta">
-            <table className="tabela">
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>O que se votou</th>
-                  <th>Voto</th>
-                  <th>Resultado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bloco.dados.itens.map((v, i) => (
-                  <tr key={i}>
-                    <td>{dataBr(v.data)}</td>
-                    <td>
-                      {v.materia && (
-                        <strong>
-                          {v.url ? (
-                            <a href={v.url} target="_blank" rel="noopener noreferrer">
-                              {v.materia}
-                            </a>
-                          ) : (
-                            v.materia
-                          )}
-                          :{" "}
-                        </strong>
-                      )}
-                      {v.descricao}
-                    </td>
-                    <td>
-                      <span className={`voto-pill ${CLASSE_VOTO[v.voto] ?? "voto-neutro"}`}>{v.voto}</span>
-                    </td>
-                    <td>{v.resultado ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {presencas && (
+          <GraficoVotos
+            total={bloco.dados.total}
+            registrados={bloco.dados.registrados}
+            periodo={bloco.dados.periodo}
+            parcial={!!registrosParciais}
+            fatias={bloco.dados.porVoto.map((v) => ({
+              voto: v.voto,
+              n: v.n,
+              legenda: v.legenda,
+              classe: CLASSE_VOTO[v.voto] ?? "voto-neutro",
+              exemplos: bloco.dados.itens
+                .filter((i) => i.voto === v.voto)
+                .slice(0, 5)
+                .map((i) => ({
+                  data: i.data,
+                  texto: [i.materia, i.descricao].filter(Boolean).join(": "),
+                  url: i.url,
+                  resultado: i.resultado,
+                })),
+            }))}
+            presencas={presencas?.ok ? presencas.dados : null}
+          />
+          {presencas && !presencas.ok && (
             <div>
-              <h3>
-                {presencas.ok ? `Presenças registradas no SAPL em ${presencas.dados.ano}` : "Presenças no SAPL"}
-              </h3>
-              {presencas.ok ? (
-                <>
-                  <p className="muted">
-                    {NUM.format(presencas.dados.itens.length)} sessões têm registro de presença associado, de{" "}
-                    {NUM.format(presencas.dados.sessoesPublicadas)} sessões plenárias listadas no período. O SAPL não
-                    publica aqui um registro individualizado de ausência; por isso, não calculamos taxa de presença.
-                  </p>
-                  {presencas.dados.itens.length > 0 && (
-                    <ul className="projetos-lista">
-                      {presencas.dados.itens.map((item) => (
-                        <li key={item.id}>
-                          <p className="projeto-titulo">
-                            <a href={item.url} target="_blank" rel="noopener noreferrer">
-                              {item.sessao}
-                            </a>
-                          </p>
-                          <p className="muted small">{dataBr(item.data)}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              ) : (
-                <p className="muted">
-                  {presencas.motivo}{" "}
-                  {presencas.onde && (
-                    <a href={presencas.onde.href} target="_blank" rel="noopener noreferrer">
-                      {presencas.onde.rotulo}
-                    </a>
-                  )}
-                </p>
-              )}
+              <h3>Presenças no SAPL</h3>
+              <p className="muted">
+                {presencas.motivo}{" "}
+                {presencas.onde && (
+                  <a href={presencas.onde.href} target="_blank" rel="noopener noreferrer">
+                    {presencas.onde.rotulo}
+                  </a>
+                )}
+              </p>
             </div>
           )}
         </>
