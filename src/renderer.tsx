@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import React from "react";
 import { renderToPipeableStream } from "react-dom/server";
 import { PassThrough } from "node:stream";
@@ -74,6 +78,29 @@ export async function renderRequest(req: Request, res: Response) {
     return;
   }
   await renderNotFound(res);
+}
+
+/**
+ * Acrescenta ?v=<hash do conteúdo> à URL. Quando o arquivo muda, a URL muda, e nem o
+ * Cloudflare nem o navegador conseguem servir a cópia antiga.
+ */
+const versoes = new Map<string, string>();
+function comVersao(url: string): string {
+  let versao = versoes.get(url);
+  if (versao === undefined) {
+    versao = "";
+    let pasta = path.dirname(fileURLToPath(import.meta.url));
+    // No build este módulo fica em dist/server ou dist/server/chunks.
+    for (let i = 0; i < 4 && !versao; i++, pasta = path.dirname(pasta)) {
+      try {
+        versao = createHash("sha256").update(readFileSync(path.join(pasta, "client", url))).digest("hex").slice(0, 10);
+      } catch {
+        /* ainda não é a pasta dist: sobe um nível */
+      }
+    }
+    versoes.set(url, versao);
+  }
+  return versao ? `${url}?v=${versao}` : url;
 }
 
 type Metadados = Record<string, any>;
@@ -162,10 +189,10 @@ async function sendDocument(res: Response, status: number, page: React.ReactNode
       onError: reject,
     });
   });
-  const stylesheet = "/assets/style.css";
-  const clientScript = "/scripts/site.js";
+  const stylesheet = comVersao("/assets/style.css");
+  const clientScript = comVersao("/scripts/site.js");
   const body = renderizarIlhas(html, ilhas);
-  const scriptIlhas = ilhas.length ? `<script type="module" src="/assets/ilhas/ilhas.js"></script>` : "";
+  const scriptIlhas = ilhas.length ? `<script type="module" src="${comVersao("/assets/ilhas/ilhas.js")}"></script>` : "";
   const documento = body.replace(
     "<head>",
     `<head>${montarHead(metadata, stylesheet)}`,
