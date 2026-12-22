@@ -1,4 +1,5 @@
 import { arquivoDe, gravarDisco, lerDisco, vencido, type EntradaDisco } from "./cache-disco";
+import { MemoriaLimitada } from "./memoria-limitada";
 
 /**
  * fetch com cache em disco para chamadas GET que passam `cacheTtl` (segundos).
@@ -18,7 +19,8 @@ interface RespostaSalva {
   corpo: string;
 }
 
-const memoria = new Map<string, EntradaDisco<RespostaSalva>>();
+/** Até cerca de 32 MB de respostas em memória; o resto é lido do disco. */
+const memoria = new MemoriaLimitada<EntradaDisco<RespostaSalva>>(32 * 1024 * 1024, (entrada) => entrada.valor.corpo.length);
 const emAndamento = new Map<string, Promise<Response>>();
 
 const montar = (r: RespostaSalva) =>

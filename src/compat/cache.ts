@@ -1,4 +1,5 @@
 import { arquivoDe, cabeEmJson, gravarDisco, lerDisco, vencido, type EntradaDisco } from "./cache-disco";
+import { MemoriaLimitada, tamanhoEmJson } from "./memoria-limitada";
 
 /**
  * Substituto do unstable_cache do Next.js, com o resultado guardado em disco (JSON).
@@ -9,7 +10,8 @@ import { arquivoDe, cabeEmJson, gravarDisco, lerDisco, vencido, type EntradaDisc
  * - Sem dado nenhum: a função roda e quem chamou espera (só na primeira vez).
  */
 
-const memoria = new Map<string, EntradaDisco<unknown>>();
+/** Até cerca de 24 MB de dados (medidos em JSON) em memória; o resto é lido do disco. */
+const memoria = new MemoriaLimitada<EntradaDisco<unknown>>(24 * 1024 * 1024, tamanhoEmJson);
 const emAndamento = new Map<string, Promise<unknown>>();
 
 export function unstable_cache<T extends (...args: any[]) => any>(fn: T, ...options: unknown[]): T {
