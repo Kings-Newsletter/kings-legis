@@ -9,57 +9,118 @@
       .replace(/[\u0300-\u036f]/g, "")
       .toLocaleLowerCase("pt-BR");
 
+  // Item ativo (aria-current) dos links de seção: navbar, barra inferior e painel.
   function ativarNavegacao() {
     const atual = window.location.pathname.replace(/\/$/, "") || "/";
     const dentro = (caminho) => atual === caminho || (caminho !== "/legis" && atual.startsWith(`${caminho}/`));
-    doc.querySelectorAll(".site-nav a[href], .site-grade-item[href]").forEach((link) => {
-      const destino = new URL(link.href, window.location.href).pathname.replace(/\/$/, "") || "/";
+    doc.querySelectorAll("[data-rota]").forEach((link) => {
       const inclui = (link.dataset.inclui || "").split(" ").filter(Boolean);
-      const ativo = dentro(destino) || inclui.some(dentro);
+      const ativo = dentro(link.dataset.rota) || inclui.some(dentro);
       if (ativo) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
-    // O anel do + só acende quando a página aberta não tem atalho na própria barra.
-    const gradeAtiva =
-      Boolean(doc.querySelector('.site-grade-item[aria-current="page"]')) &&
-      !doc.querySelector('.site-nav a[data-barra="fixa"][aria-current="page"]');
-    doc.querySelector(".site-nav-mais")?.classList.toggle("tem-ativo", gradeAtiva);
   }
 
-  // Botão + da barra de baixo (celular): abre a grade com as outras seções.
-  function ativarMais() {
-    const botao = doc.querySelector(".site-nav-mais");
-    const grade = doc.getElementById("site-grade");
-    if (!botao || !grade) return;
+  const reduzirMovimento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const CELULAR = window.matchMedia("(max-width: 900px)");
+
+  // Painel único da família Kings: "Menu" e "Buscar" no computador, "Explorar" no celular.
+  function ativarPainel() {
+    const painel = doc.getElementById("kn-painel");
+    const botoes = [...doc.querySelectorAll("[data-painel-abrir]")];
+    if (!painel || !botoes.length) return;
+    const campo = painel.querySelector('input[type="search"]');
+    const explorar = doc.querySelector(".kn-explorar");
+    const rotuloExplorar = explorar?.querySelector("[data-rotulo-explorar]");
+    let origem = null;
     let timer = 0;
-    const definir = (aberta, { devolverFoco = true } = {}) => {
-      window.clearTimeout(timer);
-      botao.setAttribute("aria-expanded", String(aberta));
-      botao.setAttribute("aria-label", aberta ? "Fechar seções" : "Mais seções");
-      if (aberta) {
-        grade.hidden = false;
-        root.classList.add("site-grade-aberta");
-        requestAnimationFrame(() => requestAnimationFrame(() => grade.classList.add("aberta")));
-        grade.querySelector('.site-grade-item[aria-current="page"], .site-grade-item')?.focus({ preventScroll: true });
-      } else if (!grade.hidden) {
-        grade.classList.remove("aberta");
-        root.classList.remove("site-grade-aberta");
-        const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        timer = window.setTimeout(() => { grade.hidden = true; }, reduzir ? 0 : 240);
-        if (devolverFoco) botao.focus();
+
+    const marcarBotoes = (aberto) => {
+      botoes.forEach((b) => b.setAttribute("aria-expanded", String(aberto && b === origem)));
+      if (explorar) {
+        const ativo = aberto && origem === explorar;
+        explorar.setAttribute("aria-label", ativo ? "Fechar o menu Explorar" : "Abrir o menu Explorar");
+        if (rotuloExplorar) rotuloExplorar.textContent = ativo ? "Fechar" : "Explorar";
       }
     };
-    botao.addEventListener("click", () => definir(botao.getAttribute("aria-expanded") !== "true"));
-    grade.addEventListener("click", (evento) => {
-      if (evento.target === grade) definir(false);
-      else if (evento.target instanceof Element && evento.target.closest("a")) definir(false, { devolverFoco: false });
+
+    const fechar = ({ devolverFoco = false } = {}) => {
+      root.classList.remove("kn-painel-aberto");
+      if (painel.hidden) return;
+      window.clearTimeout(timer);
+      painel.classList.remove("aberto");
+      const quem = origem;
+      marcarBotoes(false);
+      origem = null;
+      timer = window.setTimeout(() => { painel.hidden = true; }, reduzirMovimento() ? 0 : 200);
+      if (devolverFoco) quem?.focus({ preventScroll: true });
+    };
+
+    const abrir = (botao) => {
+      window.clearTimeout(timer);
+      origem = botao;
+      painel.hidden = false;
+      marcarBotoes(true);
+      if (CELULAR.matches) root.classList.add("kn-painel-aberto");
+      // Dois quadros: o painel precisa existir visível antes da transição começar.
+      requestAnimationFrame(() => requestAnimationFrame(() => painel.classList.add("aberto")));
+      // No celular o teclado cobriria o painel: o campo só ganha foco no computador.
+      if (!CELULAR.matches) campo?.focus({ preventScroll: true });
+      else painel.scrollTop = 0;
+    };
+
+    botoes.forEach((botao) =>
+      botao.addEventListener("click", () => {
+        if (!painel.hidden && origem === botao) fechar();
+        else if (!painel.hidden) { origem = botao; marcarBotoes(true); if (botao.dataset.painelAbrir === "busca") campo?.focus(); }
+        else abrir(botao);
+      }),
+    );
+    painel.addEventListener("click", (evento) => {
+      if (evento.target instanceof Element && evento.target.closest("a")) fechar();
     });
     doc.addEventListener("keydown", (evento) => {
-      if (evento.key === "Escape" && botao.getAttribute("aria-expanded") === "true") definir(false);
+      if (evento.key === "Escape" && !painel.hidden) fechar({ devolverFoco: true });
     });
-    // Voltando ao tamanho de computador, a grade some.
-    window.matchMedia("(min-width: 761px)").addEventListener("change", (m) => { if (m.matches) definir(false, { devolverFoco: false }); });
-    window.addEventListener("pageshow", () => definir(false, { devolverFoco: false }));
+    // Clique fora fecha o painel do computador (no celular ele ocupa a tela).
+    doc.addEventListener("pointerdown", (evento) => {
+      if (painel.hidden || CELULAR.matches || !(evento.target instanceof Node)) return;
+      if (painel.contains(evento.target) || botoes.some((b) => b.contains(evento.target))) return;
+      fechar();
+    });
+    // Ao trocar entre celular e computador, o painel fecha. O ResizeObserver cobre os casos em
+    // que o navegador muda o layout sem disparar "change" (zoom, emulação de aparelho).
+    let eraCelular = CELULAR.matches;
+    const conferirLargura = () => {
+      if (CELULAR.matches === eraCelular) return;
+      eraCelular = CELULAR.matches;
+      fechar();
+    };
+    CELULAR.addEventListener("change", conferirLargura);
+    if ("ResizeObserver" in window) new ResizeObserver(conferirLargura).observe(root);
+    window.addEventListener("pageshow", () => fechar());
+  }
+
+  // Seletor discreto "Família Kings" da navbar do computador.
+  function ativarFamilia() {
+    const raiz = doc.querySelector("[data-familia]");
+    const botao = raiz?.querySelector("button");
+    const lista = raiz?.querySelector(".kn-familia-pop");
+    if (!raiz || !botao || !lista) return;
+    const definir = (aberto) => {
+      botao.setAttribute("aria-expanded", String(aberto));
+      lista.hidden = !aberto;
+    };
+    botao.addEventListener("click", () => definir(lista.hidden));
+    doc.addEventListener("keydown", (evento) => {
+      if (evento.key === "Escape" && !lista.hidden) { definir(false); botao.focus(); }
+    });
+    doc.addEventListener("pointerdown", (evento) => {
+      if (!lista.hidden && evento.target instanceof Node && !raiz.contains(evento.target)) definir(false);
+    });
+    raiz.addEventListener("focusout", (evento) => {
+      if (!(evento.relatedTarget instanceof Node) || !raiz.contains(evento.relatedTarget)) definir(false);
+    });
   }
 
   function animarEntrada() {
@@ -310,30 +371,35 @@
 
   /** Botão de tema: alterna claro/escuro e guarda a escolha; sem escolha, segue o sistema. */
   function ativarTema() {
-    const botao = doc.querySelector("[data-tema-botao]");
-    if (!botao) return;
+    const botoes = doc.querySelectorAll("[data-tema-botao]");
+    if (!botoes.length) return;
     const raiz = doc.documentElement;
     const sistemaEscuro = window.matchMedia("(prefers-color-scheme: dark)");
     const atual = () => raiz.dataset.tema || (sistemaEscuro.matches ? "escuro" : "claro");
     const rotular = () => {
       const escuro = atual() === "escuro";
-      botao.setAttribute("aria-label", escuro ? "Mudar para o tema claro" : "Mudar para o tema escuro");
-      botao.setAttribute("aria-pressed", String(escuro));
+      botoes.forEach((botao) => {
+        botao.setAttribute("aria-label", escuro ? "Mudar para o tema claro" : "Mudar para o tema escuro");
+        botao.setAttribute("aria-pressed", String(escuro));
+      });
     };
-    botao.addEventListener("click", () => {
-      const novo = atual() === "escuro" ? "claro" : "escuro";
-      raiz.dataset.tema = novo;
-      try {
-        localStorage.setItem("tema", novo);
-      } catch {}
-      rotular();
-    });
+    botoes.forEach((botao) =>
+      botao.addEventListener("click", () => {
+        const novo = atual() === "escuro" ? "claro" : "escuro";
+        raiz.dataset.tema = novo;
+        try {
+          localStorage.setItem("tema", novo);
+        } catch {}
+        rotular();
+      }),
+    );
     sistemaEscuro.addEventListener?.("change", rotular);
     rotular();
   }
 
   ativarNavegacao();
-  ativarMais();
+  ativarPainel();
+  ativarFamilia();
   animarEntrada();
   ativarAbas();
   ativarAgenda();
