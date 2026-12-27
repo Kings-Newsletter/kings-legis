@@ -6,6 +6,23 @@ import { nomeDoSlugRanking, slugRankingNome } from "./ranking-slug";
 
 const BASE_RANKING = "https://ranking.org.br/api/filter-items-ranking";
 
+/**
+ * A entidade publica o ranking uma vez por ano (o prêmio sai em maio) e depois
+ * faz poucos ajustes. Conferir uma vez por mês basta para pegar uma edição nova.
+ */
+export const VALIDADE_RANKING = 60 * 60 * 24 * 30;
+
+/**
+ * Por quantos segundos vale a classificação de um ano. A de um ano encerrado não
+ * muda mais, então fica guardada para sempre; a folga até março cobre o fechamento
+ * das notas de dezembro. Sem ano (acumulado), vale a regra do ano corrente.
+ */
+export function validadeDoRanking(ano?: string, hoje = new Date()): number {
+  const numero = Number(ano);
+  if (!ano || !Number.isInteger(numero)) return VALIDADE_RANKING;
+  return hoje >= new Date(numero + 1, 2, 1) ? Number.POSITIVE_INFINITY : VALIDADE_RANKING;
+}
+
 export interface ComposicaoRanking {
   nota_base?: {
     votacoes?: number;
@@ -166,7 +183,7 @@ export async function consultarRankingOficial(consulta: ConsultaRanking): Promis
 
   const resposta = await fetch(`${BASE_RANKING}?${parametros}`, {
     headers: { Accept: "application/json" },
-    cacheTtl: 60 * 15,
+    cacheTtl: validadeDoRanking(consulta.ano),
     signal: AbortSignal.timeout(20000),
   });
   if (!resposta.ok) throw new Error(`Ranking dos Políticos respondeu ${resposta.status}.`);

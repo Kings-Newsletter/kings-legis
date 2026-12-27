@@ -2,7 +2,7 @@ import "server-only";
 
 import { unstable_cache } from "@/src/compat/cache";
 
-import { consultarRankingOficial, corrigirTextoRanking } from "./ranking";
+import { consultarRankingOficial, corrigirTextoRanking, VALIDADE_RANKING } from "./ranking";
 import { fotoLocal } from "@/lib/foto-local";
 
 /**
@@ -13,7 +13,8 @@ import { fotoLocal } from "@/lib/foto-local";
  */
 
 const SITE = "https://ranking.org.br";
-const CACHE_SEGUNDOS = 60 * 60 * 6;
+/** Perfil não encontrado ou lido pela metade (a fonte falhou): tenta de novo no mesmo dia. */
+const VALIDADE_INCOMPLETO = 60 * 60 * 6;
 const MAX_VOTOS = 200;
 const MAX_DESPESAS = 120;
 
@@ -532,7 +533,12 @@ async function carregarPerfil(slug: string): Promise<PerfilRanking | null> {
   };
 }
 
-const perfilEmCache = unstable_cache(carregarPerfil, ["ranking-perfil-v1"], { revalidate: CACHE_SEGUNDOS });
+const perfilCompleto = (perfil: PerfilRanking | null) =>
+  Boolean(perfil?.atuacao && perfil.historico && perfil.atualizadoEm);
+
+const perfilEmCache = unstable_cache(carregarPerfil, ["ranking-perfil-v1"], {
+  revalidate: (perfil: PerfilRanking | null) => (perfilCompleto(perfil) ? VALIDADE_RANKING : VALIDADE_INCOMPLETO),
+});
 
 /** Slug oficial da entidade (ex.: "nikolas-ferreira-de-oliveira"). */
 export function buscarPerfilRanking(slug: string): Promise<PerfilRanking | null> {

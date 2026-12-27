@@ -7,7 +7,7 @@ import { CARGOS_MUNICIPAIS } from "./municipais";
 import { buscarParlamentares, type Parlamentar } from "./parlamentares";
 import { chaveSigla, slugPartido } from "./partido-slug";
 import { PARTIDOS } from "./partidos";
-import { corrigirTextoRanking } from "./ranking";
+import { corrigirTextoRanking, VALIDADE_RANKING } from "./ranking";
 import type { ComposicaoAno } from "./ranking-perfil";
 import { buscarMunicipais } from "./tse-municipal";
 import { blocoTemplate, limparWiki, separarCampos, wikipedia } from "./wikipedia";
@@ -131,7 +131,7 @@ const listaPartidosRanking = unstable_cache(
     });
   },
   ["ranking-partidos-v1"],
-  { revalidate: 60 * 60 * 6 },
+  { revalidate: VALIDADE_RANKING },
 );
 
 export async function buscarNotaPartido(partido: PartidoPagina): Promise<NotaPartido | null> {

@@ -1,9 +1,10 @@
 import { ESTADOS } from "@/lib/brasil";
-import { consultarRankingOficial } from "@/lib/ranking";
+import { consultarRankingOficial, VALIDADE_RANKING } from "@/lib/ranking";
 import type { ComposicaoAno } from "@/lib/ranking-perfil";
 
 const BASE_CATALOGO = "https://api.ranking.org.br/api/v1";
-const CACHE_SEGUNDOS = 60 * 15;
+/** Cache no navegador e na Cloudflare; o do servidor segue validadeDoRanking. */
+const CACHE_SEGUNDOS = 60 * 60 * 24;
 const ANOS = new Set(["2023", "2024", "2025", "2026"]);
 const CARGOS: Record<string, string> = {
   deputados: "1",
@@ -71,7 +72,7 @@ function ehCatalogo(valor: unknown): valor is OpcaoCatalogo[] {
 async function buscarCatalogo(tipo: "ufs" | "partidos") {
   const resposta = await fetch(`${BASE_CATALOGO}/${tipo}`, {
     headers: { Accept: "application/json" },
-    cacheTtl: 60 * 60 * 24,
+    cacheTtl: VALIDADE_RANKING,
   });
   if (!resposta.ok) throw new Error(`Catálogo ${tipo} respondeu ${resposta.status}.`);
   const json: unknown = await resposta.json();
