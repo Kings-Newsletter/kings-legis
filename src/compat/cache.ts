@@ -8,16 +8,24 @@ import { MemoriaLimitada, tamanhoEmJson } from "./memoria-limitada";
  * - Dado vencido: devolvido na hora, e a função roda de novo em segundo plano; o arquivo
  *   só é trocado quando ela termina sem erro.
  * - Sem dado nenhum: a função roda e quem chamou espera (só na primeira vez).
+ *
+ * `revalidate` (segundos; false = nunca vence) pode ser uma função do resultado, para
+ * um dado incompleto vencer antes de um completo.
  */
 
 /** Até cerca de 24 MB de dados (medidos em JSON) em memória; o resto é lido do disco. */
 const memoria = new MemoriaLimitada<EntradaDisco<unknown>>(24 * 1024 * 1024, tamanhoEmJson);
 const emAndamento = new Map<string, Promise<unknown>>();
 
+type Validade = number | false;
+
 export function unstable_cache<T extends (...args: any[]) => any>(fn: T, ...options: unknown[]): T {
   const keyParts = options.find(Array.isArray) as unknown[] | undefined;
-  const config = options.find((value) => typeof value === "object" && value !== null && "revalidate" in value) as { revalidate?: number | false } | undefined;
-  const ttl = config?.revalidate === false ? Number.POSITIVE_INFINITY : Math.max(1, config?.revalidate ?? 300) * 1000;
+  const config = options.find((value) => typeof value === "object" && value !== null && "revalidate" in value) as { revalidate?: Validade | ((valor: any) => Validade) } | undefined;
+  const ttlDe = (valor: unknown) => {
+    const validade = typeof config?.revalidate === "function" ? config.revalidate(valor) : config?.revalidate;
+    return validade === false ? Number.POSITIVE_INFINITY : Math.max(1, validade ?? 300) * 1000;
+  };
 
   const atualizar = (chave: string, args: unknown[]) => {
     const andamento = emAndamento.get(chave);
@@ -25,6 +33,7 @@ export function unstable_cache<T extends (...args: any[]) => any>(fn: T, ...opti
     const promessa = Promise.resolve()
       .then(() => fn(...args))
       .then((valor: unknown) => {
+        const ttl = ttlDe(valor);
         const entrada: EntradaDisco<unknown> = {
           salvoEm: Date.now(),
           validoAte: Number.isFinite(ttl) ? Date.now() + ttl : null,

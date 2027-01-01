@@ -46,6 +46,7 @@ export interface RespostaRanking {
   ufs: OpcaoRanking[];
   partidos: OpcaoRanking[];
   consultadoEm: string;
+  ultimaAtualizacaoFonte?: string;
   fonte: string;
   metodologia: string;
 }
@@ -289,7 +290,9 @@ export function RankingPoliticos({ respostaInicial, filtrosIniciais }: { respost
           <a href="https://ranking.org.br/ranking/politicos/todos/acumulado/1" target="_blank" rel="noopener noreferrer">
             Ranking original ↗
           </a>
-          {dados && <> · Consulta em {new Date(dados.consultadoEm).toLocaleDateString("pt-BR")}</>}
+          {dados?.ultimaAtualizacaoFonte && (
+            <> · Notas atualizadas pela entidade em {dados.ultimaAtualizacaoFonte.slice(0, 10).split("-").reverse().join("/")}</>
+          )}
         </p>
       </section>
 
